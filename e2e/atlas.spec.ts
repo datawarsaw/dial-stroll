@@ -135,6 +135,8 @@ test('own file: errors are named, and every view follows the new data', async ({
   await page.locator('input[type=file]').setInputFiles({ name: 'sklepy.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) })
   const report = page.getByTestId('import-report')
   await expect(report).toContainText('4 rows of 6 can be loaded')
+  await expect(report).toContainText('This ID is already used')
+  await report.getByText('Row by row').click()
   await expect(report).toContainText('This ID is already used in row 4')
   await expect(report).toContainText('out of range')
   await page.getByRole('button', { name: 'Open this data' }).click()

@@ -24,7 +24,9 @@ export function ChangesView({ report, focus, onPlace, onAdd }: Props) {
     <>
       <p className="lead" data-testid="changes">{total.opened} added, {total.closed} removed, {total.moved} moved</p>
       <p className="note">The difference between two snapshots. A place can drop out of a file without closing, so check before you call it a closure.</p>
-      {report.matched < 0.5 && <p className="warn">Only {percent(report.matched)} of the earlier IDs appear in the later file. The IDs may have been renumbered, which would make this comparison wrong.</p>}
+      {report.matched < 0.5 && <p className="warn">Only {percent(report.matched)} of the earlier places appear in the later file. These may be two different sets of places.</p>}
+      {report.byPosition > 0 && <p className="note">{count(report.byPosition, 'place')} got a new ID and {report.byPosition === 1 ? 'was' : 'were'} recognised by brand and position.</p>}
+      {report.doubtful.length > 0 && <p className="warn">More than half of the places are gone for {report.doubtful.join(', ')}. That is more often an incomplete file than closed shops.</p>}
       <section>
         <h2>By brand</h2>
         <table className="diverging">

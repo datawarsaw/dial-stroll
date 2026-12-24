@@ -10,6 +10,7 @@ export interface Place {
   name: string
   country: string
   city: string
+  address: string
   precision: Precision
   source: string
   capturedAt: string

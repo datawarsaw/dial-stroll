@@ -18,6 +18,7 @@ export function PlaceSheet({ places, focus, onClose, onPick }: Props) {
         <dl className="facts">
           <dt>Brand</dt><dd className={place.brand === focus ? 'focus' : ''}>{place.brand}</dd>
           <dt>City</dt><dd>{[place.city, place.country].filter(Boolean).join(', ') || 'Not given'}</dd>
+          {place.address && <><dt>Address</dt><dd>{place.address}</dd></>}
           <dt>Position</dt><dd>{PRECISION[place.precision]}</dd>
           <dt>Captured</dt><dd>{place.capturedAt || 'Not given'}</dd>
           <dt>Source</dt><dd>{link ? <a href={link} target="_blank" rel="noreferrer noopener">{new URL(link).hostname}</a> : place.source || 'Not given'}</dd>

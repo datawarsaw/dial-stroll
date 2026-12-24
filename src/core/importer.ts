@@ -2,10 +2,11 @@
  * Reads a user's file into places. Everything happens in the browser.
  * A row with an error is left out and reported; a row with a warning is kept and reported.
  */
-import { fold } from './cities.ts'
-import { PRECISIONS, type Place, type Precision } from './types.ts'
+import { CITY_SPAN_KM, cityKey, fold } from './cities.ts'
+import { centre, distanceKm } from './geo.ts'
+import { PRECISIONS, type LngLat, type Place, type Precision } from './types.ts'
 
-export const FIELDS = ['id', 'brand', 'name', 'country', 'city', 'precision', 'source', 'capturedAt', 'lng', 'lat'] as const
+export const FIELDS = ['id', 'brand', 'name', 'country', 'city', 'address', 'precision', 'source', 'capturedAt', 'lng', 'lat'] as const
 export type Field = (typeof FIELDS)[number]
 export type Mapping = Partial<Record<Field, string>>
 type Row = Record<string, unknown>
@@ -27,6 +28,7 @@ const ALIASES: Record<Field, string[]> = {
   name: ['name', 'nazwa', 'storename', 'title'],
   country: ['country', 'kraj', 'countryname', 'countrycode', 'addrcountry'],
   city: ['city', 'miasto', 'town', 'locality', 'addrcity'],
+  address: ['addrfull', 'fulladdress', 'address', 'adres', 'addrstreetaddress', 'streetaddress', 'street', 'ulica', 'addrstreet'],
   precision: ['precision', 'locationprecision', 'accuracy', 'dokladnosc'],
   source: ['source', 'sourceurl', 'url', 'zrodlo', 'website', 'sourceuri'],
   capturedAt: ['capturedat', 'captured', 'date', 'data', 'snapshotdate'],
@@ -154,10 +156,27 @@ function toNumber(value: unknown): number {
   return Number(value.trim().replace(',', '.'))
 }
 
+/**
+ * The town after the postcode: `ul. Bialska 122, 43-512 Bestwina`. Store lists often have only this.
+ * Works where the postcode comes before the town, as in most of continental Europe.
+ */
+export function cityFromAddress(address: string): string {
+  const found = [...address.matchAll(/(?:^|[\s,])(?:\d{2}-\s?\d{3}|\d{3}\s\d{2}|\d{4,6})\s+(\p{L}[^,\d(]*)/gu)]
+  return found.at(-1)?.[1].trim() ?? ''
+}
+
 export function importTable(table: Table, mapping: Mapping, fallbackDate = ''): ImportResult {
   const places: Place[] = []
   const issues: Issue[] = []
   const seen = new Map<string, string>()
+  // Joined files may name one field differently. A guessed column falls back to its other names.
+  const guess = guessMapping(table.columns)
+  const sources = Object.fromEntries(FIELDS.map((field) => {
+    const chosen = mapping[field]
+    if (chosen === undefined) return [field, []]
+    const others = chosen === guess[field] ? ALIASES[field].flatMap((alias) => table.columns.filter((c) => plain(c) === alias)) : []
+    return [field, [...new Set([chosen, ...others])]]
+  })) as Record<Field, string[]>
   // `PL`, `pl` and `Poland`, or `Alfa` and `ALFA`, get the spelling that came first.
   const spellings = { brand: new Map<string, string>(), country: new Map<string, string>() }
   const oneSpelling = (kind: 'brand' | 'country', value: string): string => {
@@ -166,10 +185,15 @@ export function importTable(table: Table, mapping: Mapping, fallbackDate = ''): 
     return spellings[kind].get(key)!
   }
   const text = (row: Row, field: Field): string => {
-    const column = mapping[field]
-    const value = column !== undefined && Object.hasOwn(row, column) ? row[column] : undefined
-    return value === undefined || value === null || typeof value === 'object' ? '' : String(value).trim()
+    for (const column of sources[field]) {
+      const value = Object.hasOwn(row, column) ? row[column] : undefined
+      const found = value === undefined || value === null || typeof value === 'object' ? '' : String(value).trim()
+      if (found) return found
+    }
+    return ''
   }
+  // Rows that name their city but have no position. They are placed once every other row is known.
+  const homeless: Array<{ place: Place; issue: Issue }> = []
 
   table.rows.forEach((row, index) => {
     // The number a person sees: the header is line 1 of a CSV, a feature counts from 1.
@@ -187,16 +211,19 @@ export function importTable(table: Table, mapping: Mapping, fallbackDate = ''): 
     const lng = toNumber(mapping.lng === undefined ? undefined : row[mapping.lng])
     const lat = toNumber(mapping.lat === undefined ? undefined : row[mapping.lat])
     if (!brand) { report('error', 'No brand.'); return }
-    if (!Number.isFinite(lng) || !Number.isFinite(lat)) { report('error', 'No usable coordinates.'); return }
+    const located = Number.isFinite(lng) && Number.isFinite(lat)
+    const address = text(row, 'address')
+    const stated = text(row, 'city')
+    const city = stated || cityFromAddress(address)
+    if (!located && !city) { report('error', 'No usable coordinates.'); return }
     if (Math.abs(lat) > 90 || Math.abs(lng) > 180) {
       const swapped = Math.abs(lat) <= 180 && Math.abs(lng) <= 90
       report('error', `Coordinates out of range (longitude ${lng}, latitude ${lat}).${swapped ? ' They may be swapped.' : ''}`)
       return
     }
-    const city = text(row, 'city')
     const name = text(row, 'name') || [brand, city].filter(Boolean).join(' ')
     if (!id) {
-      id = `auto:${[brand, name, city, lng.toFixed(4), lat.toFixed(4)].join('|').toLowerCase()}`
+      id = `auto:${[brand, name, city, ...(located ? [lng.toFixed(4), lat.toFixed(4)] : [address])].join('|').toLowerCase()}`
       report('warning', 'No ID. One was made from the brand, name and position.')
     }
     const used = seen.get(id)
@@ -204,20 +231,60 @@ export function importTable(table: Table, mapping: Mapping, fallbackDate = ''): 
     seen.set(id, `row ${line}${file && ` of ${file}`}`)
 
     if (lng === 0 && lat === 0) report('warning', 'The point is at 0, 0. It may be a missing value.')
+    if (city && !stated) report('warning', 'No city. It was read from the address.')
     if (!city) report('warning', 'No city. The place is on the map but left out of city analysis.')
     const given = text(row, 'precision').toLowerCase()
     const known = (PRECISIONS as readonly string[]).includes(given)
     if (given && !known) report('warning', `Unknown precision "${given}". Treated as city level.`)
-    places.push({
-      id, brand, name, city,
+    const place: Place = {
+      id, brand, name, city, address,
       country: oneSpelling('country', countryName(text(row, 'country'))),
       precision: known ? given as Precision : given ? 'city' : 'address',
       source: text(row, 'source'),
       capturedAt: text(row, 'capturedAt') || fallbackDate,
       at: [lng, lat],
-    })
+    }
+    if (located) places.push(place)
+    else {
+      report('warning', 'No coordinates. Placed in the middle of its city.')
+      homeless.push({ place, issue: issues[issues.length - 1] })
+    }
   })
+
+  const byCity = new Map<string, LngLat[]>()
+  for (const place of places) {
+    if (!place.city) continue
+    const points = byCity.get(cityKey(place))
+    if (points) points.push(place.at)
+    else byCity.set(cityKey(place), [place.at])
+  }
+  for (const { place, issue } of homeless) {
+    const at = middleOf(byCity.get(cityKey(place)) ?? [])
+    if (at) places.push({ ...place, at, precision: 'city' })
+    else Object.assign(issue, { level: 'error', message: 'No usable coordinates, and no other place shows where its city is.' })
+  }
   return { places, issues, total: table.rows.length }
+}
+
+/** The middle of a city, or null when its name is used in several areas and the right one is unclear. */
+function middleOf(points: readonly LngLat[]): LngLat | null {
+  if (points.length === 0) return null
+  const median = (axis: 0 | 1) => points.map((p) => p[axis]).sort((a, b) => a - b)[points.length >> 1]
+  const middle: LngLat = [median(0), median(1)]
+  const near = points.filter((p) => distanceKm(p, middle) <= CITY_SPAN_KM)
+  return near.length >= points.length * 0.8 ? centre(near) : null
+}
+
+/** One line per kind of problem, most frequent first. */
+export function summarise(issues: readonly Issue[]): Array<{ level: Issue['level']; message: string; count: number }> {
+  const kinds = new Map<string, { level: Issue['level']; message: string; count: number }>()
+  for (const { level, message } of issues) {
+    const kind = message.replace(/ in row .*$/, '.').replace(/\s*\([^)]*\)/, '').replace(/ "[^"]*"/, '')
+    const entry = kinds.get(level + kind)
+    if (entry) entry.count += 1
+    else kinds.set(level + kind, { level, message: kind, count: 1 })
+  }
+  return [...kinds.values()].sort((a, b) => a.level.localeCompare(b.level) || b.count - a.count)
 }
 
 export function toGeoJson(places: readonly Place[]): string {

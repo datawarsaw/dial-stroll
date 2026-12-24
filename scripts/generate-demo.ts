@@ -80,7 +80,7 @@ for (const c of CITIES) {
       const place: Place = {
         id: `${slug(brand)}-${slug(c.city)}-${n + 1}`, brand,
         name: `${brand} ${c.city}${count > 1 ? ` ${n + 1}` : ''}`,
-        country: c.country, city: c.city, precision, source: 'synthetic', capturedAt: '2026-12-01', at,
+        country: c.country, city: c.city, address: '', precision, source: 'synthetic', capturedAt: '2026-12-01', at,
       }
       const fate = random()
       // Fashion-minded brands grow in the demo and sport-minded ones shrink.

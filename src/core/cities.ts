@@ -1,4 +1,4 @@
-import { centre } from './geo.ts'
+import { centre, distanceKm } from './geo.ts'
 import type { LngLat, Place } from './types.ts'
 
 export interface City {
@@ -29,16 +29,23 @@ export function fold(value: string): string {
 export const cityKey = (place: Pick<Place, 'city' | 'country'>): string =>
   `${fold(place.country)}|${fold(place.city.replace(/\s*\([^)]*\)\s*$/, '') || place.city)}`
 
+/** Places that share a city name but lie further apart than this are in different cities. */
+export const CITY_SPAN_KM = 40
+
 export function buildCities(places: readonly Place[]): City[] {
-  const groups = new Map<string, Place[]>()
+  const names = new Map<string, Place[][]>()
   for (const place of places) {
     if (!place.city) continue
     const key = cityKey(place)
-    const group = groups.get(key)
-    if (group) group.push(place)
-    else groups.set(key, [place])
+    const areas = names.get(key)
+    // Many villages share a name. Each group is anchored at its first place.
+    const area = areas?.find((members) => distanceKm(members[0].at, place.at) <= CITY_SPAN_KM)
+    if (area) area.push(place)
+    else if (areas) areas.push([place])
+    else names.set(key, [[place]])
   }
-  return [...groups].map(([key, members]) => {
+  const groups = [...names].flatMap(([key, areas]) => areas.map((members, i): [string, Place[]] => [i ? `${key}#${i + 1}` : key, members]))
+  return groups.map(([key, members]) => {
     const counts = new Map<string, number>()
     for (const { brand } of members) counts.set(brand, (counts.get(brand) ?? 0) + 1)
     return { key, label: members[0].city, country: members[0].country, at: centre(members.map((m) => m.at)), places: members, counts }

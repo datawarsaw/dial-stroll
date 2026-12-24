@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState } from 'react'
-import { FIELDS, importTable, joinTables, readTable, tableMapping, toCsv, toGeoJson, type Field, type ImportResult, type Mapping, type Table } from '../core/importer.ts'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { formatsOfOneChain, renameBrands, type Renames } from '../core/brands.ts'
+import { FIELDS, importTable, joinTables, readTable, summarise, tableMapping, toCsv, toGeoJson, type Field, type ImportResult, type Mapping, type Table } from '../core/importer.ts'
 import type { Dataset } from '../core/types.ts'
 import { count, download } from './format.ts'
 
 const LABELS: Record<Field, string> = {
-  id: 'ID', brand: 'Brand', name: 'Name', country: 'Country', city: 'City', precision: 'Precision',
+  id: 'ID', brand: 'Brand', name: 'Name', country: 'Country', city: 'City', address: 'Address', precision: 'Precision',
   source: 'Source', capturedAt: 'Captured on', lng: 'Longitude', lat: 'Latitude',
 }
 const REQUIRED: Field[] = ['brand', 'lng', 'lat']
@@ -18,12 +19,14 @@ const MAX_BYTES = 60 * 1024 * 1024
 interface Props {
   current: Dataset
   earlier: Dataset | null
+  renames: Renames
+  onRename: (renames: Renames) => void
   onLoad: (dataset: Dataset, as: 'current' | 'earlier') => void
   onDemo: () => void
   onClose: () => void
 }
 
-export function DataDialog({ current, earlier, onLoad, onDemo, onClose }: Props) {
+export function DataDialog({ current, earlier, renames, onRename, onLoad, onDemo, onClose }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   const [file, setFile] = useState<{ name: string; table: Table } | null>(null)
   const [mapping, setMapping] = useState<Mapping>({})
@@ -48,10 +51,23 @@ export function DataDialog({ current, earlier, onLoad, onDemo, onClose }: Props)
     } catch (reason) { setError((reason as Error).message) }
   }
   const missing = file ? REQUIRED.filter((f) => mapping[f] === undefined) : []
-  const result: ImportResult | null = file && missing.length === 0 ? importTable(file.table, mapping) : null
+  const ready = missing.length === 0
+  const result = useMemo((): ImportResult | null => (file && ready ? importTable(file.table, mapping) : null), [file, ready, mapping])
+  const found = useMemo(() => {
+    const brands = new Map<string, { total: number; cityless: number }>()
+    for (const { brand, city } of result?.places ?? []) {
+      const entry = brands.get(brand) ?? { total: 0, cityless: 0 }
+      entry.total += 1
+      if (!city) entry.cityless += 1
+      brands.set(brand, entry)
+    }
+    return [...brands].map(([brand, counts]) => ({ brand, ...counts })).sort((a, b) => a.brand.localeCompare(b.brand))
+  }, [result])
+  const chains = useMemo(() => formatsOfOneChain(found.map((b) => b.brand)), [found])
+  const rename = (changes: Renames) => onRename({ ...renames, ...changes })
   const errors = result?.issues.filter((i) => i.level === 'error') ?? []
   const warnings = result?.issues.filter((i) => i.level === 'warning') ?? []
-  const load = (as: 'current' | 'earlier') => onLoad({ name: file!.name, synthetic: false, places: result!.places }, as)
+  const load = (as: 'current' | 'earlier') => onLoad({ name: file!.name, synthetic: false, places: renameBrands(result!.places, renames) }, as)
 
   return (
     <dialog ref={dialog} onClose={onClose} onClick={(e) => { if (e.target === e.currentTarget) dialog.current?.close() }} aria-labelledby="data-title">
@@ -91,16 +107,44 @@ export function DataDialog({ current, earlier, onLoad, onDemo, onClose }: Props)
           {warnings.length > 0 && <p className="note">{count(warnings.length, 'warning')}. These rows are kept.</p>}
           {result.issues.length > 0 && (
             <ul className="issues">
+              {summarise(result.issues).map((s) => <li key={s.level + s.message} className={s.level}><b>{s.count.toLocaleString('en')}</b> {s.message}</li>)}
+            </ul>
+          )}
+          {result.issues.length > 0 && (
+            <details>
+              <summary>Row by row</summary>
+              <ul className="issues">
               {[...errors, ...warnings].slice(0, LISTED).map((issue, i) => (
                 <li key={i} className={issue.level}><b>{issue.level === 'error' ? 'Error' : 'Warning'}, {issue.file && `${issue.file}, `}row {issue.row}</b> {issue.id && !issue.id.startsWith('auto:') && <>ID <code>{issue.id}</code>:</>} {issue.message}</li>
               ))}
               {result.issues.length > LISTED && <li>And {result.issues.length - LISTED} more. Save the list to see all of them.</li>}
-            </ul>
+              </ul>
+            </details>
           )}
           {result.issues.length > 0 && (
             <button className="link" onClick={() => download('import-report.csv', toCsv([
               ['level', 'file', 'row', 'id', 'message'], ...result.issues.map((i) => [i.level, i.file, i.row, i.id, i.message]),
             ]), 'text/csv')}>Save this list as CSV</button>
+          )}
+          {found.length > 0 && (
+            <details open={chains.size > 0 || found.some((b) => b.cityless > b.total / 20)}>
+              <summary>{count(found.length, 'brand')} found. Rename or join them</summary>
+              <p className="note">Give two brands the same name and they count as one.</p>
+              {[...chains].map(([first, members]) => (
+                <p key={first} className="line">
+                  <span>{members.join(', ')}</span>
+                  <button className="link" onClick={() => rename(Object.fromEntries(members.map((m) => [m, first])))}>Join as {first}</button>
+                </p>
+              ))}
+              <ul className="names">
+                {found.slice(0, LISTED).map(({ brand, total, cityless }) => (
+                  <li key={brand}>
+                    <input name={`brand-${brand}`} aria-label={`Name for ${brand}`} value={renames[brand] ?? brand} onChange={(e) => rename({ [brand]: e.target.value })} />
+                    <span>{count(total, 'place')}{cityless > 0 && `, ${cityless} without a city`}</span>
+                  </li>
+                ))}
+              </ul>
+            </details>
           )}
           {result.places.length > 0 && (
             <div className="line">

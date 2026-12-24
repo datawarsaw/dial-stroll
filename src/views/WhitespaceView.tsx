@@ -14,6 +14,9 @@ interface Props {
   candidates: Candidate[]
   backtest: Backtest | null
   minBrands: number
+  /** Places of the focus brand with no city, out of all it has. */
+  cityless: number
+  total: number
   selected: string | null
   onMinBrands: (value: number) => void
   onSelect: (candidate: Candidate) => void
@@ -32,7 +35,7 @@ export function verdict({ auc, baselineAuc }: Backtest): string {
     : `${strength} Simply counting the brands in a city does about as well.`
 }
 
-export function WhitespaceView({ focus, brands, plan, candidates, backtest, minBrands, selected, onMinBrands, onSelect, onTry }: Props) {
+export function WhitespaceView({ focus, brands, plan, candidates, backtest, minBrands, cityless, total, selected, onMinBrands, onSelect, onTry }: Props) {
   const save = () => download('white-space.csv', toCsv([
     ['rank', 'city', 'country', 'fit', 'competing brands', 'competing places', 'brands present', 'longitude', 'latitude'],
     ...candidates.map((c, i) => [i + 1, c.city.label, c.city.country, c.fit.toFixed(3), c.competingBrands, c.competitors,
@@ -45,6 +48,7 @@ export function WhitespaceView({ focus, brands, plan, candidates, backtest, minB
         Fit is the share of the brands usually found beside {focus} that a city already has. The closer the overlap, the more a brand counts.
         A gap means the dataset lists no place there. It is not proof of absence, and it says nothing about demand.
       </p>
+      {cityless > total * 0.05 && <p className="warn">{cityless} of {total} {focus} places have no city in the file, so some of these gaps may not be real.</p>}
       <label className="slider">
         <span>At least {count(minBrands, 'competing brand')}</span>
         <input type="range" name="min-brands" min={1} max={Math.max(1, brands.length - 1)} value={minBrands} onChange={(e) => onMinBrands(Number(e.target.value))} />

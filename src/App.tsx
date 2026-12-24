@@ -12,6 +12,7 @@ import { AtlasMap, type Camera, type Mark } from './map/AtlasMap.tsx'
 import type { Basemap } from './map/basemap.ts'
 import { densityCells, resolutionForZoom } from './map/density.ts'
 import { dialId, pinId } from './map/icons.ts'
+import type { Renames } from './core/brands.ts'
 import { DataDialog } from './ui/DataDialog.tsx'
 import { count } from './ui/format.ts'
 import { PlaceSheet } from './ui/PlaceSheet.tsx'
@@ -42,6 +43,8 @@ export function App() {
   const [earlier, setEarlier] = useState<Dataset | null>(null)
   // Every load starts a fresh workspace, so no filter or selection outlives its data.
   const [loads, setLoads] = useState(0)
+  // Kept so that an earlier snapshot of the same data gets the same brand names.
+  const [renames, setRenames] = useState<Renames>({})
   const [failure, setFailure] = useState('')
   const demo = () => Promise.all([loadDemo(2026), loadDemo(2025)])
     .then(([now, then]) => { setCurrent(now); setEarlier(then); setLoads((n) => n + 1) })
@@ -50,7 +53,7 @@ export function App() {
   if (failure) return <main className="blank"><p>{failure} Reload the page to try again.</p></main>
   if (!current) return <main className="blank"><p>Loading the atlas</p></main>
   return (
-    <Workspace key={loads} current={current} earlier={earlier} onDemo={() => void demo()}
+    <Workspace key={loads} current={current} earlier={earlier} renames={renames} onRename={setRenames} onDemo={() => void demo()}
       onLoad={(dataset, as) => {
         if (as === 'earlier') setEarlier(dataset)
         // An earlier snapshot of other data would compare two unrelated files.
@@ -59,9 +62,9 @@ export function App() {
   )
 }
 
-interface WorkspaceProps { current: Dataset; earlier: Dataset | null; onLoad: (d: Dataset, as: 'current' | 'earlier') => void; onDemo: () => void }
+interface WorkspaceProps { current: Dataset; earlier: Dataset | null; renames: Renames; onRename: (r: Renames) => void; onLoad: (d: Dataset, as: 'current' | 'earlier') => void; onDemo: () => void }
 
-function Workspace({ current, earlier, onLoad, onDemo }: WorkspaceProps) {
+function Workspace({ current, earlier, renames, onRename, onLoad, onDemo }: WorkspaceProps) {
   const totals = useMemo(() => {
     const map = new Map<string, number>()
     for (const { brand } of current.places) map.set(brand, (map.get(brand) ?? 0) + 1)
@@ -118,9 +121,11 @@ function Workspace({ current, earlier, onLoad, onDemo }: WorkspaceProps) {
   }, [scoped, brands])
 
   const inCountry = useMemo(() => (country ? allCities.filter((c) => c.country === country) : allCities), [allCities, country])
-  // The weights always learn from every city. The country only narrows what is listed.
-  const candidates = useMemo(() => findWhitespace(allCities, brands, { focus, minBrands, country }), [allCities, brands, focus, minBrands, country])
-  const tested = useMemo(() => backtest(allCities, brands, focus), [allCities, brands, focus])
+  // With a country chosen, the ranking and its test use that country alone: a chain that never
+  // left home would otherwise look predictable just because other countries are in the file.
+  const candidates = useMemo(() => findWhitespace(inCountry, brands, { focus, minBrands }), [inCountry, brands, focus, minBrands])
+  const tested = useMemo(() => backtest(inCountry, brands, focus), [inCountry, brands, focus])
+  const cityless = useMemo(() => current.places.filter((p) => p.brand === focus && !p.city).length, [current, focus])
   const affinity = useMemo(() => buildAffinity(inCountry, brands), [inCountry, brands])
   const reports = useMemo(() => sites.map((s) => ({ ...s, report: reportSite(s.at, radius, focus, current.places, allCities) })), [sites, radius, focus, current, allCities])
   const changes = useMemo(() => {
@@ -261,7 +266,7 @@ function Workspace({ current, earlier, onLoad, onDemo }: WorkspaceProps) {
             onToggle={(brand) => { const next = new Set(selected); if (!next.delete(brand)) next.add(brand); setSelected(next); setSheet([]) }} />
         )}
         {view === 'gaps' && (
-          <WhitespaceView focus={focus} brands={brands} plan={dial} candidates={candidates} backtest={tested} minBrands={minBrands} selected={openGap}
+          <WhitespaceView focus={focus} brands={brands} plan={dial} candidates={candidates} backtest={tested} minBrands={minBrands} cityless={cityless} total={totals.get(focus) ?? 0} selected={openGap}
             onMinBrands={setMinBrands} onSelect={showGap} onTry={trySite} />
         )}
         {view === 'overlap' && <OverlapView affinity={affinity} focus={focus} pair={activePair} cities={inCountry} onPair={setPair} onCity={showCity} />}
@@ -287,7 +292,7 @@ function Workspace({ current, earlier, onLoad, onDemo }: WorkspaceProps) {
         </div>
         {sheet.length > 0 && <PlaceSheet places={sheet} focus={focus} onClose={() => setSheet([])} onPick={(p) => setSheet([p])} />}
       </section>
-      {dataOpen && <DataDialog current={current} earlier={earlier} onClose={() => setDataOpen(false)}
+      {dataOpen && <DataDialog current={current} earlier={earlier} renames={renames} onRename={onRename} onClose={() => setDataOpen(false)}
         onDemo={() => { setDataOpen(false); onDemo() }} onLoad={(d, as) => { setDataOpen(false); onLoad(d, as) }} />}
     </div>
   )

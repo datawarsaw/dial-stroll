@@ -65,7 +65,7 @@ export function ExploreView({ shown, brands, plan, selected, focus, cities, dens
               {open === city.key && (
                 <ul className="places">
                   {[...city.places].sort((a, b) => a.brand.localeCompare(b.brand) || a.name.localeCompare(b.name)).map((p) => (
-                    <li key={p.id}><button className={p.brand === focus ? 'link focus' : 'link'} onClick={() => onPlace(p)}>{p.name}</button></li>
+                    <li key={p.id}><button className={p.brand === focus ? 'link focus' : 'link'} onClick={() => onPlace(p)}>{p.address ? `${p.name}, ${p.address}` : p.name}</button></li>
                   ))}
                 </ul>
               )}

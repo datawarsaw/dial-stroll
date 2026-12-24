@@ -156,6 +156,13 @@ dialog h1 { font-size: 1.5rem; font-stretch: 112%; line-height: 1.2; }
 .mapping select { inline-size: 100%; }
 .issues { max-block-size: 12rem; overflow-y: auto; font-size: .875rem; border: 1px solid var(--line); padding: .5rem .75rem; margin-block: .6rem; }
 .issues .error b { color: var(--focus); }
+[data-testid=import-report] { display: grid; gap: .75rem; justify-items: start; }
+[data-testid=import-report] > * { max-inline-size: 100%; }
+[data-testid=import-report] details, [data-testid=import-report] > .issues { inline-size: 100%; margin: 0; }
+summary { cursor: pointer; font-weight: 600; min-block-size: 1.75rem; }
+.names { display: grid; gap: .4rem; max-block-size: 15rem; overflow-y: auto; padding: 4px; margin-block-start: .5rem; }
+.names li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .75rem; align-items: center; font-size: .875rem; }
+.names input { border: 1px solid #8391b3; border-radius: 3px; padding: .35rem .5rem; min-inline-size: 0; }
 dialog a { color: var(--steel); }
 dialog footer .note { flex-basis: 100%; }
 dialog footer > a { font-size: .875rem; }

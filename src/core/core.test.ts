@@ -4,16 +4,17 @@ import { test } from 'node:test'
 import { buildAffinity, orderBySimilarity, similarity } from './affinity.ts'
 import { compareSnapshots } from './changes.ts'
 import { buildCities, cityKey, fold } from './cities.ts'
+import { formatsOfOneChain, renameBrands } from './brands.ts'
 import { assignPositions, MAX_POSITIONS, monogram } from './dial.ts'
 import { bounds, centre, circleRing, distanceKm } from './geo.ts'
-import { countryName, importTable, joinTables, parseCsv, readTable, tableMapping, toCsv, toGeoJson } from './importer.ts'
+import { cityFromAddress, countryName, importTable, joinTables, parseCsv, readTable, summarise, tableMapping, toCsv, toGeoJson } from './importer.ts'
 import { reportSite } from './scenario.ts'
 import type { Place } from './types.ts'
 import { auc, backtest, findWhitespace } from './whitespace.ts'
 
 let next = 0
 const place = (brand: string, city: string, extra: Partial<Place> = {}): Place => ({
-  id: `p${next++}`, brand, city, name: `${brand} ${city}`, country: 'X', precision: 'address', source: '', capturedAt: '', at: [0, 0], ...extra,
+  id: `p${next++}`, brand, city, name: `${brand} ${city}`, country: 'X', address: '', precision: 'address', source: '', capturedAt: '', at: [0, 0], ...extra,
 })
 const near = (a: number, b: number, tolerance: number) => assert.ok(Math.abs(a - b) <= tolerance, `${a} is not within ${tolerance} of ${b}`)
 
@@ -58,7 +59,7 @@ test('white space ranks familiar company above a merely busy city', () => {
   for (const c of ['1', '2', '3', '4']) places.push(place('Focus', c), place('Friend', c))
   places.push(place('Friend', 'Quiet'))
   for (const b of ['S1', 'S2', 'S3']) places.push(place(b, 'Busy'), place(b, 'Busy'))
-  const found = findWhitespace(buildCities(places), ['Focus', 'Friend', 'S1', 'S2', 'S3'], { focus: 'Focus', minBrands: 1, country: null })
+  const found = findWhitespace(buildCities(places), ['Focus', 'Friend', 'S1', 'S2', 'S3'], { focus: 'Focus', minBrands: 1 })
   assert.deepEqual(found.map((c) => c.city.label), ['Quiet', 'Busy'])
   assert.equal(found[1].fit, 0)
   assert.ok(found.every((c) => !c.city.counts.has('Focus')))
@@ -112,12 +113,21 @@ test('a site counts exact competitors and keeps city-level points apart', () => 
 
 test('snapshots: added, removed, moved, and jitter ignored', () => {
   const before = [place('A', 'c', { id: 'stay' }), place('A', 'c', { id: 'gone' }), place('B', 'c', { id: 'shift' }), place('B', 'c', { id: 'vague', precision: 'city' })]
-  const after = [place('A', 'c', { id: 'stay', at: [0.0005, 0] }), place('A', 'c', { id: 'new' }), place('B', 'c', { id: 'shift', at: [0.01, 0] }), place('B', 'c', { id: 'vague', at: [1, 0] })]
+  const after = [place('A', 'c', { id: 'stay', at: [0.0005, 0] }), place('A', 'c', { id: 'new', at: [5, 0] }), place('B', 'c', { id: 'shift', at: [0.01, 0] }), place('B', 'c', { id: 'vague', at: [1, 0] })]
   const report = compareSnapshots(before, after)
   assert.deepEqual(report.changes.map((c) => `${c.kind}:${c.place.id}`).toSorted(), ['closed:gone', 'moved:shift', 'opened:new'])
   assert.equal(report.matched, 0.75)
 })
 
+test('new ids for the same shops are not closures', () => {
+  const before = Array.from({ length: 10 }, (_, i) => place('A', 'c', { id: `old${i}`, at: [i, 50] }))
+  const after = Array.from({ length: 10 }, (_, i) => place('A', 'c', { id: `new${i}`, at: [i + 0.0005, 50] }))
+  const report = compareSnapshots(before, [...after, place('A', 'c', { id: 'real', at: [30, 50] }), place('B', 'c', { id: 'other', at: [0, 50] })])
+  assert.deepEqual(report.changes.map((c) => `${c.kind}:${c.place.id}`), ['opened:real', 'opened:other'])
+  assert.equal(report.byPosition, 10)
+  assert.equal(report.matched, 1)
+  assert.deepEqual(compareSnapshots(before, after.slice(0, 2)).doubtful, ['A'])
+})
 test('a shop that changes brand leaves one network and joins another', () => {
   const report = compareSnapshots([place('A', 'c', { id: '1' })], [place('B', 'c', { id: '1' })])
   assert.deepEqual(report.brands.map((b) => [b.brand, b.net]), [['B', 1], ['A', -1]])
@@ -148,7 +158,7 @@ test('a Polish spreadsheet export loads as it is', () => {
 })
 test('bad rows are left out, each with its reason', () => {
   const { places, issues, total } = read('x.csv', [
-    'id,brand,city,lng,lat', '1,A,Rome,12.5,41.9', '1,B,Rome,12.5,41.9', '2,A,Rome,,41.9', '3,,Rome,12.5,41.9', '4,A,Warsaw,52.2,121.0', ',C,Rome,12.5,41.9',
+    'id,brand,city,lng,lat', '1,A,Rome,12.5,41.9', '1,B,Rome,12.5,41.9', '2,A,Oslo,,41.9', '3,,Rome,12.5,41.9', '4,A,Warsaw,52.2,121.0', ',C,Rome,12.5,41.9',
   ].join('\n'))
   assert.equal(total, 6)
   assert.deepEqual(places.map((p) => p.brand), ['A', 'C'])
@@ -176,6 +186,36 @@ test('inherited properties and malformed features are not data', () => {
     assert.equal(read('x.geojson', `{"type":"FeatureCollection","features":[${feature}]}`).places.length, 0)
   }
 })
+test('the town is read from a continental address', () => {
+  for (const [address, town] of [['ul. Bialska 122, 43-512 Bestwina', 'Bestwina'], ['ul. Kępińska 18, 63- 640 Bralin', 'Bralin'], ['ul. Rolna 1, 87-865 Izbica Kujawska, Polska', 'Izbica Kujawska'],
+    ['Hauptstr. 5, 10115 Berlin', 'Berlin'], ['Nádražní 1, 110 00 Praha', 'Praha'], ['1 Maja 8', ''], ['Sarnowa ul. Kurpińskiego 17', ''], ['', '']]) assert.equal(cityFromAddress(address), town)
+})
+test('a shop without coordinates goes to the middle of its city, if that is clear', () => {
+  const rows = ['id,brand,city,lng,lat', '1,A,Rome,12.4,41.9', '2,A,Rome,12.6,41.9', '3,B,Rome,,', '4,B,Nowhere,,', '5,A,Twin,1,1', '6,A,Twin,20,20', '7,B,Twin,,']
+  const { places, issues } = read('x.csv', rows.join('\n'))
+  const third = places.find((p) => p.id === '3')!
+  near(third.at[0], 12.5, 0.001)
+  assert.equal(third.precision, 'city')
+  assert.deepEqual(issues.filter((i) => i.level === 'error').map((i) => i.id), ['4', '7'])
+})
+test('joined files may name a field differently', () => {
+  const file = (name: string, column: string) => ({ name, table: readTable(name, `brand,${column},lng,lat\nA,Rome,1,1`) })
+  const table = joinTables([file('a.csv', 'city'), file('b.csv', 'town')])
+  assert.deepEqual(importTable(table, tableMapping(table)).places.map((p) => p.city), ['Rome'])
+  const apart = joinTables([file('a.csv', 'city'), { name: 'b.csv', table: readTable('b.csv', 'brand,town,lng,lat\nB,Rome,1,1') }])
+  assert.deepEqual(importTable(apart, tableMapping(apart)).places.map((p) => p.city), ['Rome', 'Rome'])
+})
+test('problems are summed up by kind', () => {
+  const { issues } = read('x.csv', 'id,brand,city,lng,lat\n1,A,R,1,95\n2,A,R,1,96\n3,,R,1,1')
+  assert.deepEqual(summarise(issues).map((s) => s.count), [2, 1])
+})
+test('shop formats can be joined into one brand', () => {
+  assert.deepEqual([...formatsOfOneChain(['Alfa Express', 'Alfa Market', 'Beta', 'La Uno', 'La Due'])], [['Alfa', ['Alfa Express', 'Alfa Market']]])
+  assert.deepEqual(renameBrands([place('Alfa Express', 'c'), place('Beta', 'c')], { 'Alfa Express': 'Alfa', Beta: ' ' }).map((p) => p.brand), ['Alfa', 'Beta'])
+})
+test('villages that share a name are kept apart', () => {
+  assert.equal(buildCities([place('A', 'Nowa Wieś', { at: [17, 51] }), place('B', 'Nowa Wieś', { at: [22, 53] }), place('C', 'Nowa Wieś', { at: [17.01, 51] })]).length, 2)
+})
 test('two brands at one address are both kept', () => {
   assert.equal(read('x.csv', 'id,brand,city,lng,lat\n1,A,Rome,12.5,41.9\n2,B,Rome,12.5,41.9').places.length, 2)
 })
@@ -196,8 +236,9 @@ test('one All the Places file per brand: joined, with codes, null geometry and s
   }))
   const table = joinTables([{ name: 'a.geojson', table: file('Alfa', 'h1', [21, 52]) }, { name: 'b.geojson', table: file('Beta', 'h2', [21, 52]) }, { name: 'c.geojson', table: file('Gama', 'h3', null) }])
   const { places, issues } = importTable(table, tableMapping(table))
-  assert.deepEqual(places.map((p) => [p.id, p.brand, p.city, p.country, p.source]), [['h1', 'Alfa', 'Warszawa', 'Poland', 'https://example.com'], ['h2', 'Beta', 'Warszawa', 'Poland', 'https://example.com']])
-  assert.deepEqual(issues.map((i) => [i.file, i.row, i.message]), [['c.geojson', 1, 'No usable coordinates.']])
+  assert.deepEqual(places.map((p) => [p.id, p.brand, p.city, p.country, p.source]), [['h1', 'Alfa', 'Warszawa', 'Poland', 'https://example.com'], ['h2', 'Beta', 'Warszawa', 'Poland', 'https://example.com'], ['h3', 'Gama', 'Warszawa', 'Poland', 'https://example.com']])
+  assert.deepEqual(places.map((p) => p.precision), ['address', 'address', 'city'])
+  assert.deepEqual(issues.map((i) => [i.file, i.row, i.message]), [['c.geojson', 1, 'No coordinates. Placed in the middle of its city.']])
   assert.throws(() => joinTables([{ name: 'a', table: file('A', '1', null) }, { name: 'b', table: readTable('b.csv', 'brand,lng,lat\nA,1,1') }]), /one kind/)
   assert.equal(countryName('uk'), 'United Kingdom')
   assert.equal(countryName('Polska'), 'Polska')

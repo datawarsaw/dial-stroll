@@ -36,7 +36,6 @@ export interface Backtest {
 export interface WhitespaceOptions {
   focus: string
   minBrands: number
-  country: string | null
 }
 
 export function findWhitespace(cities: readonly City[], brands: readonly string[], options: WhitespaceOptions): Candidate[] {
@@ -49,7 +48,6 @@ export function findWhitespace(cities: readonly City[], brands: readonly string[
   const found: Candidate[] = []
   for (const city of cities) {
     if (city.counts.has(options.focus)) continue
-    if (options.country && city.country !== options.country) continue
     if (city.counts.size < options.minBrands) continue
     const reasons = [...city.counts.keys()]
       .map((brand) => ({ brand, weight: weights[brands.indexOf(brand)] ?? 0 }))

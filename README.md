@@ -39,16 +39,19 @@ Open the dataset name at the top right. Column names are recognised in English a
 
 | Field | Required | Meaning |
 | --- | --- | --- |
-| `id` | recommended | Unique and stable. Changes matches places by it. |
+| `id` | recommended | Unique and stable. Changes matches places by it, then by brand and position. |
 | `brand` | yes | |
 | `lng`, `lat` | yes for CSV | WGS 84 degrees. GeoJSON uses `Point` geometry, longitude first. |
 | `city`, `country` | recommended | Without a city, a place is on the map but not in city analysis. |
+| `address` | no | If there is no city, the town after the postcode is used. |
 | `name` | no | |
 | `precision` | no | `address`, `street`, `venue` or `city`. City-level points are drawn hollow and are never counted in a radius. |
 | `source` | no | Where the record came from. |
 | `capturedAt` | no | Date of the snapshot. |
 
 Several files can be opened together, for example one per brand. [All the Places](https://www.alltheplaces.xyz/) publishes store lists of many brands under CC0, and its GeoJSON files open as they are. Two-letter country codes are turned into names.
+
+When a chain lists each shop format as a brand, join or rename them while loading.
 
 Rows with a repeated ID, a missing brand or impossible coordinates are left out, and each is listed with its row number. Different brands at one address are all kept.
 
