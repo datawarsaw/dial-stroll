@@ -47,12 +47,13 @@ export function orderBySimilarity(affinity: Affinity, start: number): number[] {
   return order
 }
 
-/** The brand that overlaps most with this one, or null when there is no other brand. */
+/** The brand that overlaps most with this one, or null when the brand is unknown or no brand overlaps it. */
 export function closestBrand(affinity: Affinity, brand: string): string | null {
   const from = affinity.brands.indexOf(brand)
+  if (from < 0) return null
   let best: number | null = null
   affinity.brands.forEach((_, i) => {
-    if (i !== from && (best === null || similarity(affinity, from, i) > similarity(affinity, from, best))) best = i
+    if (i !== from && similarity(affinity, from, i) > 0 && (best === null || similarity(affinity, from, i) > similarity(affinity, from, best))) best = i
   })
-  return from < 0 || best === null ? null : affinity.brands[best]
+  return best === null ? null : affinity.brands[best]
 }

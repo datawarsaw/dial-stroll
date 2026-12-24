@@ -122,7 +122,8 @@ export function readTable(fileName: string, text: string): Table {
     rows: body.map(({ cells }): Row => {
       const row = Object.fromEntries(columns.map((c, i) => [c, cells[i] ?? '']))
       // More values than columns means something shifted, so no value in the row can be trusted.
-      if (cells.length > columns.length) row.$cells = String(cells.length)
+      // The row keeps its own file's header width: a joined table is wider than any one file.
+      if (cells.length > columns.length) { row.$cells = String(cells.length); row.$width = String(columns.length) }
       return row
     }),
   }
@@ -172,7 +173,7 @@ export function cityFromAddress(address: string): string {
 export function importTable(table: Table, mapping: Mapping, fallbackDate = ''): ImportResult {
   const places: Place[] = []
   const issues: Issue[] = []
-  const seen = new Map<string, string>()
+  const seen = new Map<string, { where: string; located: boolean }>()
   // Joined files may name one field differently. A guessed column falls back to its other names.
   const guess = guessMapping(table.columns)
   const sources = Object.fromEntries(FIELDS.map((field) => {
@@ -208,12 +209,16 @@ export function importTable(table: Table, mapping: Mapping, fallbackDate = ''): 
     const report = (level: Issue['level'], message: string) => issues.push({ level, file, row: line, id, message })
 
     if (row.$cells !== undefined) {
-      report('error', `${row.$cells} values for ${table.columns.length} columns. A decimal comma in a comma-separated file does this: use points, or semicolons between columns.`)
+      report('error', `${row.$cells} values for ${row.$width} columns. A decimal comma in a comma-separated file does this: use points, or semicolons between columns.`)
       return
     }
     const brand = oneSpelling('brand', text(row, 'brand'))
-    const lng = toNumber(mapping.lng === undefined ? undefined : row[mapping.lng])
-    const lat = toNumber(mapping.lat === undefined ? undefined : row[mapping.lat])
+    // Joined CSV files may name the coordinate columns differently, so they read like any other
+    // field. GeoJSON rows always carry their position in $lng/$lat, whatever the properties say.
+    const coordinate = (field: 'lng' | 'lat'): number =>
+      toNumber(table.kind === 'geojson' ? (mapping[field] === undefined ? undefined : row[mapping[field]]) : text(row, field))
+    const lng = coordinate('lng')
+    const lat = coordinate('lat')
     if (!brand) { report('error', 'No brand.'); return }
     const located = Number.isFinite(lng) && Number.isFinite(lat)
     const address = text(row, 'address')
@@ -230,9 +235,20 @@ export function importTable(table: Table, mapping: Mapping, fallbackDate = ''): 
       id = `auto:${[brand, name, city, ...(located ? [lng.toFixed(4), lat.toFixed(4)] : [address])].join('|').toLowerCase()}`
       report('warning', 'No ID. One was made from the brand, name and position.')
     }
+    const where = `row ${line}${file && ` of ${file}`}`
     const used = seen.get(id)
-    if (used !== undefined) { report('error', `This ID is already used in ${used}.`); return }
-    seen.set(id, `row ${line}${file && ` of ${file}`}`)
+    if (used !== undefined) {
+      const earlier = homeless.findIndex((h) => h.place.id === id)
+      if (located && earlier >= 0) {
+        // The row with coordinates wins; the earlier row without them is dropped and reported.
+        const [dropped] = homeless.splice(earlier, 1)
+        Object.assign(dropped.issue, { level: 'error', message: `This ID is used in ${where}, which has coordinates.` })
+      } else {
+        report('error', `This ID is already used in ${used.where}.`)
+        return
+      }
+    }
+    seen.set(id, { where, located })
 
     if (lng === 0 && lat === 0) report('warning', 'The point is at 0, 0. It may be a missing value.')
     if (city && !stated) report('warning', 'No city. It was read from the address.')

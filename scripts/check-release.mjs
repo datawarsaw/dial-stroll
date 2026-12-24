@@ -17,6 +17,12 @@ const tracked = existsSync('.git')
   ? execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard'], { encoding: 'utf8' }).split('\n').filter((f) => f && existsSync(f))
   : readdirSync('.').filter((name) => !SKIP.test(name)).flatMap((name) => (statSync(name).isDirectory() ? walk(name) : [name]))
 const built = existsSync('dist') ? walk('dist') : (failures.push('dist is missing. Run the build first.'), [])
+// The build must ship the licence texts.
+if (existsSync('dist')) {
+  for (const name of ['LICENSE.txt', 'NOTICE.txt', 'third-party-licences.txt']) {
+    if (!existsSync(join('dist', name))) failures.push(`dist/${name} is missing. Run the build first.`)
+  }
+}
 
 const REAL_BRANDS = /\b(rolex|omega watches|cartier|patek|audemars|vacheron|jaeger-?lecoultre|panerai|breitling|tag heuer|hublot|grand seiko|richard mille)\b/i
 const PRIVATE = /[A-Z]:\\(AI|Users)\\|pages\.dev|maptiler|notion\.(so|com)|linear\.app/i
@@ -29,8 +35,10 @@ const HOSTS = new Set(['tiles.openfreemap.org', 'www.alltheplaces.xyz', 'example
 const OPEN_DATA = /^((public|dist)\/data\/watches\.geojson|scripts\/watch-data-fixes\.json|docs\/data\.md)$/
 const CONTACT = /[\w.+-]+@[\w-]+\.[a-z]{2,}|"(phone|email|opening_hours)"/i
 const TEXT = /\.(ts|tsx|js|mjs|json|geojson|css|html|md|svg|yml|txt)$/
+/** Extensionless files such as _headers, LICENSE and NOTICE are text too. */
+const isText = (file) => TEXT.test(file) || !file.slice(file.lastIndexOf('/') + 1).includes('.')
 for (const file of [...tracked, ...built]) {
-  if (!TEXT.test(file) || file === 'scripts/check-release.mjs' || file === 'package-lock.json') continue
+  if (!isText(file) || file === 'scripts/check-release.mjs' || file === 'package-lock.json') continue
   // Ashmore and Cartier Islands is a territory in the boundary file, not the jeweller.
   const text = readFileSync(file, 'utf8').replaceAll('Ashmore and Cartier Is.', '')
   for (const [what, pattern] of [...(OPEN_DATA.test(file) ? [['contact detail', CONTACT]] : [['real brand', REAL_BRANDS]]), ['private reference', PRIVATE], ['secret', SECRET]]) {

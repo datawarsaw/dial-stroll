@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { licenceText } from './scripts/licences.ts'
@@ -26,6 +27,15 @@ export default defineConfig({
     name: 'third-party-licences',
     apply: 'build',
     generateBundle() { this.emitFile({ type: 'asset', fileName: 'third-party-licences.txt', source: licenceText() }) },
+  }, {
+    name: 'licence-and-notice',
+    apply: 'build',
+    // The root LICENSE and NOTICE ship as text files, the same way as the third-party licences.
+    generateBundle() {
+      for (const name of ['LICENSE', 'NOTICE']) {
+        this.emitFile({ type: 'asset', fileName: `${name}.txt`, source: readFileSync(name, 'utf8') })
+      }
+    },
   }],
   build: { chunkSizeWarningLimit: 1500 },
 })

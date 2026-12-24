@@ -3,15 +3,16 @@ import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { buildAffinity, closestBrand, orderBySimilarity, similarity } from './affinity.ts'
 import { compareSnapshots } from './changes.ts'
-import { buildCities, cityKey, fold } from './cities.ts'
+import { buildCities, cityKey, fold, type City } from './cities.ts'
 import { alignSpelling, formatsOfOneChain, renameBrands } from './brands.ts'
 import { assignPositions, MAX_POSITIONS, monogram } from './dial.ts'
 import { bounds, centre, circleRing, distanceKm } from './geo.ts'
 import { cityFromAddress, countryName, importTable, joinTables, parseCsv, readTable, summarise, tableMapping, toCsv, toGeoJson } from './importer.ts'
 import { reportSite } from './scenario.ts'
-import { buildStreets, streetName, toGpx, walk } from './streets.ts'
+import { buildStreets, streetMatches, streetName, toGpx, walk } from './streets.ts'
 import type { Place } from './types.ts'
 import { auc, findWhitespace, testRanking } from './whitespace.ts'
+import { buildFeature, escapeRegExp } from './watchdata.ts'
 
 let next = 0
 const place = (brand: string, city: string, extra: Partial<Place> = {}): Place => ({
@@ -73,8 +74,30 @@ test('the walk visits each place once and is as short as it can be on a line', (
   near(km, 0.4, 0.001)
   assert.deepEqual(walk([]), { order: [], km: 0 })
 })
+test('streetMatches folds accents and looks at label, town, country, shop names and addresses', () => {
+  const base: City = { key: 'street|1', label: 'Rue du Rhône', town: 'Lausanne', country: 'Switzerland', at: [6.15, 46.2], places: [], counts: new Map() }
+  assert.equal(streetMatches(base, 'Rue du Rhone'), true, 'label')
+  assert.equal(streetMatches(base, 'lausanne'), true, 'town')
+  assert.equal(streetMatches(base, 'switzerland'), true, 'country')
+  assert.equal(streetMatches({ ...base, places: [place('A', 'X', { name: 'Genève Watches' })] }, 'geneve'), true, 'shop name')
+  assert.equal(streetMatches({ ...base, places: [place('A', 'X', { address: '1 Quai de Genève' })] }, 'geneve'), true, 'address')
+  assert.equal(streetMatches(base, 'zurich'), false)
+  assert.equal(streetMatches(base, ''), false)
+})
 test('GPX escapes names', () => {
   assert.match(toGpx('A & B', [onStreet('<x>', 0)]), /<name>A &#38; B<\/name>[\s\S]*&#60;x&#62;/)
+})
+test('GPX writes plain decimals and turns longitude 180 into -180', () => {
+  const gpx = toGpx('walk', [
+    onStreet('A', 0, { at: [180, 0] }),
+    onStreet('B', 0, { at: [1e-7, 52.2297] }),
+    onStreet('C', 0, { at: [21.0122004, -0.0000004] }),
+  ])
+  assert.match(gpx, /lat="0" lon="-180"/)
+  assert.match(gpx, /lat="52.2297" lon="0"/)
+  assert.match(gpx, /lat="0" lon="21.0122"/)
+  assert.doesNotMatch(gpx, /\d[eE][+-]\d/)
+  assert.match(gpx, /<rtept /)
 })
 test('a street gap is marked when the brand is somewhere in that city', () => {
   const places = [onStreet('A', 0), onStreet('B', 50), onStreet('C', 100), onStreet('F', 0, { precision: 'city' })]
@@ -113,13 +136,41 @@ test('the ranking test: followers score high, cities that look alike score 0.5',
   const alike = Array.from({ length: 10 }, (_, i) => [place('A', `x${i}`), place('F', `x${i}`)]).flat()
   const follower = Array.from({ length: 10 }, (_, i) => ['A', 'B', 'F'].map((b) => place(b, `x${i}`))).flat()
   assert.equal(testRanking(buildCities([...rest, ...alike]), 'F')!.auc, 0.5)
+  assert.equal(testRanking(buildCities([...rest, ...alike]), 'F')!.allTied, true)
   assert.equal(testRanking(buildCities([...rest, ...follower]), 'F')!.auc, 1)
-  assert.deepEqual(testRanking(buildCities([...rest, ...follower, place('F', 'alone')]), 'F'), { present: 10, absent: 10, auc: 1 })
+  assert.equal(testRanking(buildCities([...rest, ...follower]), 'F')!.allTied, false)
+  assert.deepEqual(testRanking(buildCities([...rest, ...follower, place('F', 'alone')]), 'F'), { present: 10, absent: 10, auc: 1, allTied: false })
+})
+test('the ranking test flags allTied only when every compared pair ties', () => {
+  const city = (key: string, counts: Record<string, number>): City =>
+    ({ key, label: key, country: 'X', at: [0, 0], places: [], counts: new Map(Object.entries(counts)) })
+  const tied = [
+    ...Array.from({ length: 8 }, (_, i) => city(`p${i}`, { F: 1, A: 1 })),
+    ...Array.from({ length: 8 }, (_, i) => city(`a${i}`, { A: 1 })),
+  ]
+  assert.deepEqual(testRanking(tied, 'F'), { present: 8, absent: 8, auc: 0.5, allTied: true })
+  // Half the pairs win and half lose, so 0.5 again, but not every pair ties.
+  const mixed = [
+    ...Array.from({ length: 8 }, (_, i) => city(`p${i}`, { F: 1, A: 1 })),
+    ...Array.from({ length: 8 }, (_, i) => city(`q${i}`, { F: 1, A: 1, B: 1, C: 1 })),
+    ...Array.from({ length: 16 }, (_, i) => city(`a${i}`, { A: 1, B: 1 })),
+  ]
+  const result = testRanking(mixed, 'F')!
+  assert.equal(result.auc, 0.5)
+  assert.equal(result.allTied, false)
 })
 test('the closest brand is found however few cities it has', () => {
   const affinity = buildAffinity(buildCities([place('A', 'x'), place('Z', 'x'), ...['y', 't'].flatMap((c) => [place('B', c), place('C', c)])]), ['A', 'B', 'C', 'Z'])
   assert.equal(closestBrand(affinity, 'A'), 'Z')
   assert.equal(closestBrand(buildAffinity([], ['A']), 'A'), null)
+})
+test('the closest brand is null for an unknown brand and when no brand overlaps', () => {
+  const apart = buildAffinity(buildCities([place('A', '1'), place('B', '2')]), ['A', 'B'])
+  assert.equal(closestBrand(apart, 'A'), null)
+  assert.equal(closestBrand(apart, 'Nope'), null)
+  const together = buildAffinity(buildCities([place('A', '1'), place('B', '1'), place('C', '2')]), ['A', 'B', 'C'])
+  assert.equal(closestBrand(together, 'A'), 'B')
+  assert.equal(closestBrand(together, 'Nope'), null)
 })
 test('snapshots with another spelling are compared as one', () => {
   const now = [place('Alfa', 'c', { country: 'Poland' })]
@@ -239,6 +290,35 @@ test('joined files may name a field differently', () => {
   const apart = joinTables([file('a.csv', 'city'), { name: 'b.csv', table: readTable('b.csv', 'brand,town,lng,lat\nB,Rome,1,1') }])
   assert.deepEqual(importTable(apart, tableMapping(apart)).places.map((p) => p.city), ['Rome', 'Rome'])
 })
+test('joined files keep their own names for the coordinate columns', () => {
+  const file = (name: string, head: string, row: string) => ({ name, table: readTable(name, `${head}\n${row}`) })
+  const table = joinTables([
+    file('a.csv', 'id,brand,city,lng,lat', '1,A,Rome,1,2'),
+    file('b.csv', 'id,brand,city,longitude,latitude', '2,B,Oslo,3,4'),
+  ])
+  const { places, issues } = importTable(table, tableMapping(table))
+  assert.deepEqual(issues, [])
+  assert.deepEqual(places.map((p) => [p.id, p.at]), [['1', [1, 2]], ['2', [3, 4]]])
+  // A manual mapping that names the first file's columns still reads the second file's aliases.
+  const manual = importTable(table, { id: 'id', brand: 'brand', city: 'city', lng: 'lng', lat: 'lat' })
+  assert.deepEqual(manual.places.map((p) => p.at), [[1, 2], [3, 4]])
+})
+test('a manual mapping names the one column to read', () => {
+  const table = readTable('x.csv', 'id,brand,city,lng,lat,longitude,latitude\n1,A,Rome,1,2,3,4')
+  const { places } = importTable(table, { id: 'id', brand: 'brand', city: 'city', lng: 'longitude', lat: 'latitude' })
+  assert.deepEqual(places.map((p) => p.at), [[3, 4]])
+})
+test('a malformed row in a joined file is counted against its own header', () => {
+  const file = (name: string, text: string) => ({ name, table: readTable(name, text) })
+  const table = joinTables([
+    file('a.csv', 'id,brand,city,lng,lat\n1,A,Rome,1,2'),
+    file('b.csv', 'id,brand,lng,lat,country,source\n2,B,3,4,IT,https://example.com,extra,more'),
+  ])
+  const { issues } = importTable(table, tableMapping(table))
+  const malformed = issues.find((i) => i.message.includes('values for'))!
+  assert.equal(malformed.file, 'b.csv')
+  assert.match(malformed.message, /8 values for 6 columns/)
+})
 test('problems are summed up by kind', () => {
   const { issues } = read('x.csv', 'id,brand,city,lng,lat\n1,A,R,1,95\n2,A,R,1,96\n3,,R,1,1')
   assert.deepEqual(summarise(issues).map((s) => s.count), [2, 1])
@@ -249,6 +329,17 @@ test('shop formats can be joined into one brand', () => {
 })
 test('villages that share a name are kept apart', () => {
   assert.equal(buildCities([place('A', 'Nowa Wieś', { at: [17, 51] }), place('B', 'Nowa Wieś', { at: [22, 53] }), place('C', 'Nowa Wieś', { at: [17.01, 51] })]).length, 2)
+})
+test('a row with coordinates wins an ID over a row without them', () => {
+  const { places, issues } = read('x.csv', ['id,brand,city,lng,lat', '1,A,Rome,,', '1,A,Rome,12.5,41.9'].join('\n'))
+  assert.deepEqual(places.map((p) => [p.id, p.at]), [['1', [12.5, 41.9]]])
+  const dropped = issues.find((i) => i.level === 'error')!
+  assert.equal(dropped.row, 2)
+  assert.match(dropped.message, /row 3/)
+  // The other way round, the row that came first keeps the ID.
+  const reverse = read('x.csv', 'id,brand,city,lng,lat\n1,A,Rome,12.5,41.9\n1,A,Rome,,')
+  assert.deepEqual(reverse.places.map((p) => p.at), [[12.5, 41.9]])
+  assert.match(reverse.issues.at(-1)!.message, /already used in row 2/)
 })
 test('two brands at one address are both kept', () => {
   assert.equal(read('x.csv', 'id,brand,city,lng,lat\n1,A,Rome,12.5,41.9\n2,B,Rome,12.5,41.9').places.length, 2)
@@ -301,4 +392,56 @@ test('the shipped demo is clean', () => {
     assert.deepEqual(issues, [])
     assert.ok(places.length > 500 && places.every((p) => p.source === 'synthetic'))
   }
+})
+test('the watch data build keeps a valid feature exactly as before', () => {
+  const fixes = { partial: {}, exclude: [], set: [] }
+  const built = buildFeature('alfa.geojson', 0, {
+    properties: { ref: 'spider#7', brand: 'Alfa', name: 'Alfa Boutique', 'addr:city': 'Lyon', 'addr:country': 'FR', website: 'https://example.com' },
+    geometry: { type: 'Point', coordinates: [2.3522, 48.8566] },
+  }, fixes, '2026-01-01')
+  assert.equal(built.id, 'alfa:7')
+  assert.equal(built.brand, 'Alfa')
+  assert.equal(built.changed, false)
+  assert.equal(built.excluded, false)
+  // Near the Paris centre, so the city is the common English name, not the one in the list.
+  assert.deepEqual(built.feature, {
+    type: 'Feature',
+    properties: {
+      id: 'alfa:7', brand: 'Alfa', name: 'Alfa Paris', country: 'FR', city: 'Paris', address: '',
+      precision: 'address', source: 'https://example.com', capturedAt: '2026-01-01',
+    },
+    geometry: { type: 'Point', coordinates: [2.3522, 48.8566] },
+  })
+})
+test('the watch data build names the file and feature in its errors', () => {
+  const fixes = { partial: {}, exclude: [], set: [] }
+  const point = (properties: Record<string, string | undefined>, coordinates: unknown = [2.3522, 48.8566]) =>
+    ({ properties, geometry: { type: 'Point', coordinates } })
+  assert.throws(() => buildFeature('alfa.geojson', 2, point({ brand: 'Alfa' }), fixes, '2026-01-01'), /alfa\.geojson feature 3: no ref\./)
+  assert.throws(() => buildFeature('alfa.geojson', 0, point({ ref: '7' }), fixes, '2026-01-01'), /alfa\.geojson feature 1: no brand\./)
+  assert.throws(() => buildFeature('alfa.geojson', 0, point({ ref: '7', brand: 'Alfa' }, ['2', '48']), fixes, '2026-01-01'), /feature 1: coordinates are not two finite numbers\./)
+  assert.throws(() => buildFeature('alfa.geojson', 0, point({ ref: '7', brand: 'Alfa' }, [200, 48]), fixes, '2026-01-01'), /feature 1: coordinates out of range/)
+  // Not a Point, or excluded, is left out rather than an error, whatever its coordinates.
+  assert.equal(buildFeature('alfa.geojson', 0, { properties: { ref: '7', brand: 'Alfa' }, geometry: null }, fixes, '2026-01-01').feature, null)
+  const excluded = buildFeature('alfa.geojson', 0, point({ ref: '7', brand: 'Alfa' }, 'garbage'),
+    { partial: {}, exclude: [{ id: 'alfa:7', reason: 'test' }], set: [] }, '2026-01-01')
+  assert.equal(excluded.excluded, true)
+  assert.equal(excluded.feature, null)
+})
+test('the watch data build escapes the brand before putting it in a RegExp', () => {
+  assert.equal(escapeRegExp('Alfa (Test) .'), 'Alfa \\(Test\\) \\.')
+  const fixes = { partial: {}, exclude: [], set: [] }
+  // An unescaped brand would break the RegExp here; escaped, it is matched literally.
+  const built = buildFeature('alfa.geojson', 0, {
+    properties: { ref: '7', brand: 'Alfa (Test', name: 'Alfa (Test Boutique', 'addr:city': 'Paris' },
+    geometry: { type: 'Point', coordinates: [2.3522, 48.8566] },
+  }, fixes, '2026-01-01')
+  assert.equal(built.feature!.properties.name, 'Alfa (Test Paris')
+  // A fixes.set entry still overrides the list, and is reported as changed.
+  const fixed = buildFeature('alfa.geojson', 0, {
+    properties: { ref: '7', brand: 'Alfa', 'addr:city': 'Lyon' },
+    geometry: { type: 'Point', coordinates: [2.3522, 48.8566] },
+  }, { partial: {}, exclude: [], set: [{ id: 'alfa:7', values: { 'addr:city': 'Paris' }, reason: 'test' }] }, '2026-01-01')
+  assert.equal(fixed.changed, true)
+  assert.equal(fixed.feature!.properties.city, 'Paris')
 })
