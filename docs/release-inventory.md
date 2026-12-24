@@ -4,7 +4,7 @@ What this package contains, where it comes from and why it may be passed on. Che
 
 | Item | Source | Basis | Decision |
 | --- | --- | --- | --- |
-| Application code, tests, scripts | Written for this edition. No file is copied from the earlier private application. | Owner's own work | Include once the owner picks a licence |
+| Application code, tests, scripts | Written for this edition. No file is copied from the earlier private application. | Owner's own work | Include under Apache-2.0 |
 | `watches.geojson` | All the Places, run of 19 December 2026, processed by `scripts/build-watch-data.ts` | CC0 waiver stated on alltheplaces.xyz. The project gathers facts from brand websites, whose own terms were not reviewed | Include, without contact details. See [data.md](data.md) |
 | `demo-*.geojson` | `scripts/generate-demo.ts`, seeded random generator, invented brands | Owner's own work | Include |
 | City names and rounded coordinates in the generator | General geographic knowledge | Facts | Include |
@@ -20,17 +20,10 @@ Left out on purpose: the private store list of the earlier application, logos an
 
 ## Before publishing
 
-1. Choose a licence for the code and add `LICENSE`. See below.
-2. Check the name Dial Stroll and the invented example brands against trademark registers. A search of the US register on 25 December 2026 showed no DIAL STROLL among the top results, but STROLL is registered there for mobile software. The EU, Polish and WIPO registers were not searched.
-3. Publish from a new repository without the private history.
-4. Decide where security reports go.
+1. Check the name Dial Stroll and the invented example brands against trademark registers. A search of the US register on 25 December 2026 showed no DIAL STROLL among the top results, but STROLL is registered there for mobile software. The EU, Polish and WIPO registers were not searched.
+2. Publish from a new repository without the private history.
+3. Decide where security reports go.
 
-## Licence options
+## Licences
 
-| | Good for | Cost |
-| --- | --- | --- |
-| **Apache-2.0** (suggested) | Wide use, including inside companies. Has an explicit patent grant. | Others may build closed products on it |
-| MIT | The shortest and best known | No patent grant |
-| AGPL-3.0 | Anyone who runs a changed version as a service must share the changes | Many companies avoid it |
-
-Demo data: CC0-1.0 is suggested, so examples can be copied freely. A user's own data stays theirs. The code licence does not touch it.
+Code: Apache-2.0, chosen for wide use and its explicit patent grant. Data: CC0 1.0. A user's own data stays theirs, and the code licence does not touch it.

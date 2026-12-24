@@ -28,7 +28,7 @@ We found nothing that measures and compares watch streets across the world. That
 
 Each step has a test that decides whether it was worth it.
 
-1. **First public release.** Licence, notices, a clean repository. *Test: a stranger loads their own file in under five minutes without help.*
+1. **First public release.** A name check in the trademark registers, a public repository, a public site. *Test: a stranger loads their own file in under five minutes without help.*
 2. **Open watch data.** The app now ships four brands under CC0, which give over 80 streets. Most leading brands have no open list. They need another source, or people who add shops with a source, date and licence per record. *Test: the ten best known watch streets appear with the right brands.*
 3. **Boutique or dealer.** Tell a brand's own boutique from an authorised dealer, and group brands by owner on the ring. *Test: it changes the answer to who is missing on a real street.*
 4. **Streets over time.** Which streets gain brands and which lose them. *Test: known openings of one year are found.*

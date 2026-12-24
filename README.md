@@ -8,7 +8,7 @@ Watch brands seek each other's company, so the street says more than the city. T
 
 It runs in the browser. There is no server, no account and no key, and your file is never uploaded.
 
-> Prototype. The licence is not chosen yet, so there is no permission to reuse this code until a `LICENSE` file is added.
+> Early version. Not affiliated with any watch brand.
 
 It is not a shop finder and not a general map tool. [What else exists and how this differs](docs/direction.md).
 
@@ -77,3 +77,7 @@ By default the app contacts no one but its own origin. The **Street map** box lo
 | `npm run generate:demo`, `generate:land` | Rebuild the bundled data |
 
 See [CONTRIBUTING.md](CONTRIBUTING.md), [the release inventory](docs/release-inventory.md) and [the direction](docs/direction.md).
+
+## Licence
+
+Code under [Apache-2.0](LICENSE). Data in `public/data` under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). [Details](NOTICE).

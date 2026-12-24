@@ -1,0 +1,11 @@
+Dial Stroll
+Copyright 2026 Michał Domaradzki
+
+Code: Apache License 2.0, see LICENSE.
+
+Data in public/data:
+- watches.geojson: processed from All the Places (https://www.alltheplaces.xyz/), CC0 1.0. The processing adds no rights: CC0 1.0.
+- demo-*.geojson: invented, CC0 1.0.
+- land.geojson, borders.geojson: Natural Earth, public domain.
+
+Brand names belong to their owners and only say whose shop a place is. Dial Stroll is not affiliated with any of them.
