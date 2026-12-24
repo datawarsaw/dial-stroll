@@ -130,6 +130,15 @@ export function walk(places: readonly Place[]): { order: Place[]; km: number } {
 
 const xml = (text: string) => text.replace(/[<>&"']/g, (c) => `&#${c.charCodeAt(0)};`).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '')
 
+/** Does the folded needle appear in the street's label, town, country, or the name or address of any place in it? */
+export function streetMatches(street: City, needle: string): boolean {
+  const wanted = fold(needle)
+  if (!wanted) return false
+  const inText = (text: string) => fold(text).includes(wanted)
+  return inText(street.label) || inText(street.town ?? '') || inText(street.country)
+    || street.places.some((place) => inText(place.name) || inText(place.address))
+}
+
 /** GPX 1.1 wants plain decimal degrees: six places at most, no exponents, and 180 as -180. */
 const decimal = (value: number): string => {
   const text = value.toFixed(6).replace(/\.?0+$/, '')

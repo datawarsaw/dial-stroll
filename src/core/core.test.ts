@@ -9,7 +9,7 @@ import { assignPositions, MAX_POSITIONS, monogram } from './dial.ts'
 import { bounds, centre, circleRing, distanceKm } from './geo.ts'
 import { cityFromAddress, countryName, importTable, joinTables, parseCsv, readTable, summarise, tableMapping, toCsv, toGeoJson } from './importer.ts'
 import { reportSite } from './scenario.ts'
-import { buildStreets, streetName, toGpx, walk } from './streets.ts'
+import { buildStreets, streetMatches, streetName, toGpx, walk } from './streets.ts'
 import type { Place } from './types.ts'
 import { auc, findWhitespace, testRanking } from './whitespace.ts'
 import { buildFeature, escapeRegExp } from './watchdata.ts'
@@ -73,6 +73,16 @@ test('the walk visits each place once and is as short as it can be on a line', (
   assert.equal(new Set(order).size, 5)
   near(km, 0.4, 0.001)
   assert.deepEqual(walk([]), { order: [], km: 0 })
+})
+test('streetMatches folds accents and looks at label, town, country, shop names and addresses', () => {
+  const base: City = { key: 'street|1', label: 'Rue du Rhône', town: 'Lausanne', country: 'Switzerland', at: [6.15, 46.2], places: [], counts: new Map() }
+  assert.equal(streetMatches(base, 'Rue du Rhone'), true, 'label')
+  assert.equal(streetMatches(base, 'lausanne'), true, 'town')
+  assert.equal(streetMatches(base, 'switzerland'), true, 'country')
+  assert.equal(streetMatches({ ...base, places: [place('A', 'X', { name: 'Genève Watches' })] }, 'geneve'), true, 'shop name')
+  assert.equal(streetMatches({ ...base, places: [place('A', 'X', { address: '1 Quai de Genève' })] }, 'geneve'), true, 'address')
+  assert.equal(streetMatches(base, 'zurich'), false)
+  assert.equal(streetMatches(base, ''), false)
 })
 test('GPX escapes names', () => {
   assert.match(toGpx('A & B', [onStreet('<x>', 0)]), /<name>A &#38; B<\/name>[\s\S]*&#60;x&#62;/)
