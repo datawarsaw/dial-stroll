@@ -200,7 +200,7 @@ export function importTable(table: Table, mapping: Mapping, fallbackDate = ''): 
       report('warning', 'No ID. One was made from the brand, name and position.')
     }
     const used = seen.get(id)
-    if (used !== undefined) { report('error', `ID already used in ${used}.`); return }
+    if (used !== undefined) { report('error', `This ID is already used in ${used}.`); return }
     seen.set(id, `row ${line}${file && ` of ${file}`}`)
 
     if (lng === 0 && lat === 0) report('warning', 'The point is at 0, 0. It may be a missing value.')

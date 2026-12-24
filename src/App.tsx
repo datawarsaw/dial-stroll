@@ -274,7 +274,7 @@ function Workspace({ current, earlier, onLoad, onDemo }: WorkspaceProps) {
         {view === 'changes' && <ChangesView report={changes} focus={focus} onPlace={showPlace} onAdd={() => setDataOpen(true)} />}
       </main>
 
-      <div className="stage">
+      <section className="stage" aria-label="Map">
         <AtlasMap places={mapPlaces} slots={dial.slots} dialSize={dial.size} focus={focus} marks={marks} areas={areas} labels={labels}
           basemap={basemap} camera={camera} placing={placing} onPlaces={setSheet} onMark={onMark} onGround={(at) => addSite(at)} onZoom={setZoom}
           onBasemapError={(message) => { setBasemap('plain'); setNotice(`${message} The plain map stays on.`) }} />
@@ -286,7 +286,7 @@ function Workspace({ current, earlier, onLoad, onDemo }: WorkspaceProps) {
           {notice && <p className="warn" role="alert">{notice}</p>}
         </div>
         {sheet.length > 0 && <PlaceSheet places={sheet} focus={focus} onClose={() => setSheet([])} onPick={(p) => setSheet([p])} />}
-      </div>
+      </section>
       {dataOpen && <DataDialog current={current} earlier={earlier} onClose={() => setDataOpen(false)}
         onDemo={() => { setDataOpen(false); onDemo() }} onLoad={(d, as) => { setDataOpen(false); onLoad(d, as) }} />}
     </div>

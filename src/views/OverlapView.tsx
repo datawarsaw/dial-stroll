@@ -34,9 +34,9 @@ export function OverlapView({ affinity: all, focus, pair, cities, onPair, onCity
     <>
       <p className="lead">{focus} overlaps most with {brands[closest[0]]}</p>
       <p className="note">Each square is the number of cities two brands share, divided by the cities either is in. Darker means they turn up together more. Pick a square to see those cities.{total > SHOWN && ` The ${SHOWN} brands in the most cities are shown, out of ${total}.`}</p>
-      <div className="matrix" role="grid" aria-label="Shared cities by pair of brands" style={{ gridTemplateColumns: `minmax(5.5rem,auto) repeat(${order.length}, minmax(15px, 1fr))` }}>
+      <div className="matrix" role="grid" aria-label="Shared cities by pair of brands" style={{ gridTemplateColumns: `minmax(4.5rem,auto) repeat(${order.length}, minmax(24px, 1fr))` }}>
         <div role="row">
-          <span role="columnheader" />
+          <span role="columnheader" className="corner">Brand</span>
           {order.map((c) => <span role="columnheader" key={c} title={brands[c]} aria-label={brands[c]} className={c === f ? 'focus' : ''}>{monogram(brands[c])}</span>)}
         </div>
         {order.map((r) => (

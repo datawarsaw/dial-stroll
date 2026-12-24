@@ -84,14 +84,15 @@ input[type=search], .filters select, .line select, .mapping select { border: 1px
 .panel section dt { font-size: .8125rem; color: var(--soft); }
 .panel section dd { font-size: 1.375rem; font-weight: 700; line-height: 1.2; }
 
-.matrix { display: grid; gap: 2px; font-size: .75rem; }
+.matrix { display: grid; font-size: .75rem; overflow-x: auto; padding: 3px; margin: -3px; }
 .matrix [role=row] { display: contents; }
 .matrix [role=columnheader] { text-align: center; color: var(--soft); }
-.matrix [role=rowheader] { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; align-self: center; font-size: .8125rem; }
+.matrix [role=rowheader] { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; align-self: center; font-size: .8125rem; position: sticky; inset-inline-start: -3px; background: #fff; z-index: 1; padding-inline-end: .4rem; }
+.matrix .corner { text-align: start; }
 .matrix .focus { color: var(--focus); font-weight: 700; }
-.matrix button { display: block; inline-size: 100%; block-size: 1.35rem; }
-.matrix button:hover { outline: 2px solid var(--ink); }
-.matrix [aria-pressed=true] { outline: 3px solid var(--focus); outline-offset: -1px; position: relative; }
+.matrix button { display: block; inline-size: 100%; block-size: 1.5rem; border: 1px solid #fff; }
+.matrix button:hover { outline: 2px solid var(--ink); outline-offset: -2px; }
+.matrix [aria-pressed=true] { outline: 3px solid var(--focus); outline-offset: -3px; }
 .matrix .self { background: repeating-linear-gradient(135deg, #dfe4ee 0 1px, #fff 1px 4px); }
 .chips { display: flex; flex-wrap: wrap; gap: .25rem .9rem; }
 .chips button { color: var(--steel); text-decoration: underline; text-underline-offset: 3px; font-size: .875rem; min-block-size: 1.6rem; }
@@ -136,10 +137,10 @@ tr.active th { font-weight: 700; }
 .facts .focus { color: var(--focus); font-weight: 700; }
 
 dialog { inline-size: min(44rem, calc(100vw - 2rem)); max-block-size: calc(100dvh - 2rem); border: 0; padding: 1.5rem; color: var(--ink); }
-dialog[open] { display: grid; gap: 1rem; align-content: start; }
+dialog[open] { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; align-content: start; }
 dialog::backdrop { background: rgb(22 36 77 / .5); }
 dialog h1 { font-size: 1.5rem; font-stretch: 112%; line-height: 1.2; }
-.drop { display: grid; gap: .25rem; border: 2px dashed #8391b3; padding: 1.25rem; cursor: pointer; }
+.drop { display: grid; grid-template-columns: minmax(0, 1fr); gap: .25rem; border: 2px dashed #8391b3; padding: 1.25rem; cursor: pointer; }
 .drop.over { background: var(--wash); border-color: var(--steel); }
 .drop span { font-size: .875rem; color: var(--soft); }
 .drop input { margin-block-start: .5rem; max-inline-size: 100%; }

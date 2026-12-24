@@ -112,7 +112,7 @@ test('own file: errors are named, and every view follows the new data', async ({
   await page.locator('input[type=file]').setInputFiles({ name: 'sklepy.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) })
   const report = page.getByTestId('import-report')
   await expect(report).toContainText('4 rows of 6 can be loaded')
-  await expect(report).toContainText('ID already used in row 4')
+  await expect(report).toContainText('This ID is already used in row 4')
   await expect(report).toContainText('out of range')
   await page.getByRole('button', { name: 'Open this data' }).click()
   await settle(page)
@@ -181,4 +181,8 @@ test('nothing spills sideways', async ({ page }) => {
     await page.getByRole('navigation').getByRole('button', { name }).click()
     expect(await page.evaluate(() => [document.documentElement, document.querySelector('.panel')!].every((e) => e.scrollWidth <= e.clientWidth)), name).toBe(true)
   }
+  await page.locator('.data').click()
+  await page.locator('input[type=file]').setInputFiles({ name: 'x.csv', mimeType: 'text/csv', buffer: Buffer.from('id,brand,lng,lat\n1,A,1,1') })
+  await expect(page.getByTestId('import-report')).toBeVisible()
+  expect(await page.evaluate(() => { const d = document.querySelector('dialog')!; return d.scrollWidth <= d.clientWidth })).toBe(true)
 })

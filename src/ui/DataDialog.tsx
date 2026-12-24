@@ -91,7 +91,7 @@ export function DataDialog({ current, earlier, onLoad, onDemo, onClose }: Props)
           {result.issues.length > 0 && (
             <ul className="issues">
               {[...errors, ...warnings].slice(0, LISTED).map((issue, i) => (
-                <li key={i} className={issue.level}><b>{issue.level === 'error' ? 'Error' : 'Warning'}, {issue.file && `${issue.file}, `}row {issue.row}</b> {issue.id && !issue.id.startsWith('auto:') && <code>{issue.id}</code>} {issue.message}</li>
+                <li key={i} className={issue.level}><b>{issue.level === 'error' ? 'Error' : 'Warning'}, {issue.file && `${issue.file}, `}row {issue.row}</b> {issue.id && !issue.id.startsWith('auto:') && <>ID <code>{issue.id}</code>:</>} {issue.message}</li>
               ))}
               {result.issues.length > LISTED && <li>And {result.issues.length - LISTED} more. Save the list to see all of them.</li>}
             </ul>
