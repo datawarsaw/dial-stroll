@@ -24,14 +24,14 @@ Open the address it prints. The demo data is fictional: the brands are invented 
 | View | Question |
 | --- | --- |
 | Explore | Where is everyone? Filter by brand, country or text. Switch between places and H3 density. |
-| White space | Which cities have your competitors but not you, and which of them look most like your cities? |
+| White space | Which cities have your competitors but not you, and does that say anything about your brand? |
 | Overlap | Which brands turn up in the same cities? |
 | New site | What stands within a radius of a point, and which of your current cities is it like? |
 | Changes | What was added, removed or moved between two snapshots? |
 
 **The ring.** Each brand keeps one fixed position on a ring, like an hour on a watch. Blue means listed, a thin grey line means not listed, and red is your brand. You can see who is missing without learning a colour per brand. Past 24 brands, the smallest share the last position, and yours always has its own.
 
-**The ranking tests itself.** White space hides two cities at a time, one with your brand and one without, scores both from the others, and reports how often the right one came out ahead. It shows the plain brand count next to it, so you can see when the cleverer score adds nothing. [How it works](docs/method.md).
+**The ranking tests itself.** White space puts cities with the most competitors first, then checks how well that order fits your brand: for some chains it says a lot, for others almost nothing. [How it works](docs/method.md), and why there is no smarter score.
 
 ## Your data
 

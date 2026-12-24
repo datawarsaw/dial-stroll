@@ -186,7 +186,7 @@ function addLayers(map: MapLibre, { dialSize, slots, focus }: AtlasMapProps): vo
       id: 'labels', type: 'symbol', source: 'labels', minzoom: 3,
       layout: {
         'text-field': ['get', 'label'], 'text-font': ['Archivo Variable', 'Arial'], 'text-size': 13,
-        'text-variable-anchor': ['bottom', 'top', 'left', 'right'], 'text-radial-offset': 2.2, 'symbol-sort-key': ['get', 'rank'],
+        'text-variable-anchor': ['bottom', 'top', 'left', 'right'], 'text-radial-offset': 2.2, 'symbol-sort-key': ['get', 'rank'], 'text-padding': 14,
       },
       paint: { 'text-color': '#33426b', 'text-halo-color': '#edf0f3', 'text-halo-width': 1.6 },
     })

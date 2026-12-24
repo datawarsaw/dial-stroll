@@ -67,9 +67,9 @@ test('a cluster opens step by step down to one place', async ({ page }) => {
   await expect(sheet.getByText('synthetic')).toBeVisible()
 })
 
-test('white space: ranking, reasons, backtest, then a site', async ({ page }) => {
+test('white space: ranking, its test, then a site', async ({ page }) => {
   await page.getByRole('button', { name: 'White space' }).click()
-  await expect(page.getByTestId('backtest')).toContainText('Counting brands')
+  await expect(page.getByTestId('ranking-test')).toContainText('A coin toss')
   const before = await page.getByTestId('gaps').innerText()
   await page.getByLabel('Your brand').selectOption('Kestrane')
   await expect(page.getByTestId('gaps')).not.toHaveText(before)
@@ -155,7 +155,7 @@ test('own file: errors are named, and every view follows the new data', async ({
   await page.getByRole('slider').fill('1')
   await page.getByLabel('Your brand').selectOption('Alfa')
   await expect(page.getByTestId('gaps')).toHaveText('1 city without Alfa')
-  await expect(page.getByTestId('backtest')).toContainText('Too little data')
+  await expect(page.getByTestId('ranking-test')).toContainText('Too little data')
   await page.getByRole('button', { name: 'Changes' }).click()
   await expect(page.getByRole('button', { name: 'Add an earlier snapshot' })).toBeVisible()
 })
@@ -185,9 +185,9 @@ test('hundreds of brands, and a second file with the same name and size', async 
   await page.getByRole('button', { name: 'Overlap' }).click()
   await expect(page.locator('main')).toContainText('out of 500')
   await page.getByRole('button', { name: 'Explore' }).click()
-  await load(['1,A,X,1,1', '2,B,X,2,2'])
+  await load(['1,A,X,1,1', '2,B,X,1.1,1.1'])
   await page.getByRole('button', { name: 'A 1', exact: true }).click()
-  await load(['1,C,X,1,1', '2,D,X,2,2'])
+  await load(['1,C,X,1,1', '2,D,X,1.1,1.1'])
   await expect(page.getByTestId('shown')).toHaveText('2 places in 1 city')
   expect(page.url()).toContain('brand=C')
 })

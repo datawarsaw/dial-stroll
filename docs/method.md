@@ -6,19 +6,22 @@ A place without a city gets the town that follows the postcode in its address, w
 
 **Overlap** of two brands is the number of cities both are in, divided by the number either is in (Jaccard index).
 
-**Fit** of a city for brand *f* is
+**White space** lists the cities without your brand, those with the most competing brands first and then those with the most places. When a country is chosen, only that country is used.
 
-```
-sum of overlap(f, b) for brands b in the city  /  sum of overlap(f, b) for all other brands
-```
+**The test beside it** takes every pair of a city with your brand and a city without it, both with at least one competitor. The figure is the share of pairs in which the city with your brand has more competing brands, with ties counted as half (AUC). 50% is a coin toss. It needs 8 cities on each side. Your own brand is never part of the count.
 
-When a country is chosen, the overlaps, the fit and the test use that country alone.
+What it does not show: presence follows city size, wealth and tourism. A high figure means the brand goes where similar brands go. It does not mean a new store there would do well. Cities with no store of any brand are not in the data at all.
 
-**Backtest.** Take one city that has *f* and one that does not, both with at least one other brand. Recompute the overlaps without those two cities, then score both. AUC is the share of such pairs in which the city with *f* scores higher, with ties counted as half: 0.5 is a coin toss, 1 is perfect. The same figure is given for the plain number of other brands. It needs 8 cities on each side. Above 400,000 pairs, an even sample is used.
+### Why there is no smarter score
 
-Hiding pairs matters. Hiding one city at a time shifts the weights against the right answer and can rank identical cities backwards.
+The first version weighted each brand by how often it appears beside yours. The rule, fixed before testing: a score stays only if it beats the plain count by at least 0.03 AUC on average.
 
-What it does not show: presence follows city size, wealth and tourism, none of which are in the data. A high AUC means the brand tends to go where similar brands go. It does not mean a new store there would do well.
+| Data | Plain count | Weighted by overlap | Regression with population and income |
+| --- | --- | --- | --- |
+| Watch shops, 15 brands, 526 cities, worldwide | 0.878 | 0.888 | 0.893 |
+| Grocery chains, 9 brands, 3,079 cities in Poland | 0.781 | 0.799 | not tested |
+
+Both gains are real and small, so the score was dropped. Population alone reached 0.638 on the watch data. Every figure is out of sample, with both cities of a pair hidden while weights were learned. The watch data is private. The grocery data is from All the Places, run 2026-12-12. Population: GeoNames (CC BY 4.0). Income: World Bank (CC BY 4.0).
 
 **New site** uses great-circle distance on a sphere of 6,371.0088 km. City-level points are counted apart. Likeness to a current city is the Jaccard index of the two sets of competing brands.
 

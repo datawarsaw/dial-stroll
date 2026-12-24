@@ -102,7 +102,7 @@ export function DataDialog({ current, earlier, renames, onRename, onLoad, onDemo
 
       {result && (
         <div data-testid="import-report" role="status">
-          <h2>{count(result.places.length, 'row')} of {result.total} can be loaded</h2>
+          <h2>{count(result.places.length, 'row')} of {result.total.toLocaleString('en')} can be loaded</h2>
           {errors.length > 0 && <p className="warn">{count(errors.length, 'row')} left out because of an error.</p>}
           {warnings.length > 0 && <p className="note">{count(warnings.length, 'warning')}. These rows are kept.</p>}
           {result.issues.length > 0 && (

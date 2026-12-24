@@ -51,7 +51,7 @@ export function ChangesView({ report, focus, onPlace, onAdd }: Props) {
             <li key={`${kind}${place.id}`}>
               <button onClick={() => onPlace(place)}>
                 <i className={`symbol ${kind}`} aria-hidden="true">{SYMBOL[kind]}</i>
-                <span><strong>{place.name}</strong><small>{kind === 'opened' ? 'Added' : kind === 'closed' ? 'Removed' : 'Moved'}, {place.country}</small></span>
+                <span><strong>{place.name}</strong><small>{kind === 'opened' ? 'Added' : kind === 'closed' ? 'Removed' : 'Moved'}, {place.address || [place.city, place.country].filter(Boolean).join(', ')}</small></span>
               </button>
             </li>
           ))}

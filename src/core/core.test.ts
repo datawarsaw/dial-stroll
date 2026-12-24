@@ -10,7 +10,7 @@ import { bounds, centre, circleRing, distanceKm } from './geo.ts'
 import { cityFromAddress, countryName, importTable, joinTables, parseCsv, readTable, summarise, tableMapping, toCsv, toGeoJson } from './importer.ts'
 import { reportSite } from './scenario.ts'
 import type { Place } from './types.ts'
-import { auc, backtest, findWhitespace } from './whitespace.ts'
+import { auc, findWhitespace, testRanking } from './whitespace.ts'
 
 let next = 0
 const place = (brand: string, city: string, extra: Partial<Place> = {}): Place => ({
@@ -54,52 +54,30 @@ test('affinity is the shared share of cities', () => {
   assert.deepEqual(orderBySimilarity(affinity, 2).toSorted(), [0, 1, 2])
 })
 
-test('white space ranks familiar company above a merely busy city', () => {
-  const places: Place[] = []
-  for (const c of ['1', '2', '3', '4']) places.push(place('Focus', c), place('Friend', c))
-  places.push(place('Friend', 'Quiet'))
-  for (const b of ['S1', 'S2', 'S3']) places.push(place(b, 'Busy'), place(b, 'Busy'))
-  const found = findWhitespace(buildCities(places), ['Focus', 'Friend', 'S1', 'S2', 'S3'], { focus: 'Focus', minBrands: 1 })
-  assert.deepEqual(found.map((c) => c.city.label), ['Quiet', 'Busy'])
-  assert.equal(found[1].fit, 0)
-  assert.ok(found.every((c) => !c.city.counts.has('Focus')))
+test('white space lists cities without the brand, most competing brands first', () => {
+  const cities = buildCities([place('F', 'Home'), place('A', 'Home'), place('A', 'Big'), place('B', 'Big'), place('C', 'Big'), place('A', 'Small'), place('A', 'Small'), place('A', 'Tiny')])
+  assert.deepEqual(findWhitespace(cities, 'F', 1).map((c) => [c.city.label, c.competingBrands, c.competitors]), [['Big', 3, 3], ['Small', 1, 2], ['Tiny', 1, 1]])
+  assert.deepEqual(findWhitespace(cities, 'F', 2).map((c) => c.city.label), ['Big'])
 })
 test('AUC: perfect, reversed, tied', () => {
   assert.equal(auc([2, 3], [0, 1]), 1)
   assert.equal(auc([0], [1]), 0)
   assert.equal(auc([1, 1], [1]), 0.5)
 })
-test('the backtest equals a full recount without each pair', () => {
-  const places: Place[] = []
-  const has = (n: number, p: number) => (n * 7919) % 100 < p
-  for (let i = 0; i < 40; i += 1) ['A', 'B', 'C', 'D'].forEach((b, k) => { if (has(i + k * 13 + 1, 50)) places.push(place(b, `c${i}`)) })
-  const cities = buildCities(places)
-  const brands = ['A', 'B', 'C', 'D']
-  const scored = cities.filter((c) => [...c.counts.keys()].some((b) => b !== 'A'))
+test('AUC equals a count over every pair', () => {
+  const values = (n: number, k: number) => Array.from({ length: n }, (_, i) => (i * k) % 7)
+  const [p, n] = [values(40, 3), values(55, 5).map((v) => v - 1)]
   let wins = 0
-  let pairs = 0
-  for (const p of scored.filter((c) => c.counts.has('A'))) for (const n of scored.filter((c) => !c.counts.has('A'))) {
-    const rest = buildAffinity(cities.filter((c) => c !== p && c !== n), brands)
-    const score = (c: typeof p) => brands.reduce((s, b, i) => s + (i && c.counts.has(b) ? similarity(rest, 0, i) : 0), 0)
-    const lead = score(p) - score(n)
-    wins += Math.abs(lead) < 1e-12 ? 0.5 : lead > 0 ? 1 : 0
-    pairs += 1
-  }
-  near(backtest(cities, brands, 'A')!.auc, wins / pairs, 1e-12)
+  for (const a of p) for (const b of n) wins += a > b ? 1 : a === b ? 0.5 : 0
+  near(auc(p, n), wins / (p.length * n.length), 1e-12)
 })
-test('identical cities cannot be told apart, so the backtest says 0.5', () => {
-  const places: Place[] = []
-  for (let i = 0; i < 20; i += 1) { places.push(place('B', `c${i}`)); if (i < 10) places.push(place('A', `c${i}`)) }
-  const result = backtest(buildCities(places), ['A', 'B'], 'A')!
-  assert.equal(result.auc, 0.5)
-  assert.equal(result.baselineAuc, 0.5)
-})
-test('sampling a large file does not depend on the order of its cities', () => {
-  const cities = (reverse: boolean) => {
-    const rest = Array.from({ length: 800 }, (_, i) => place(i % 2 ? 'A' : 'B', `n${i}`))
-    return buildCities([...Array.from({ length: 800 }, (_, i) => [place('F', `p${i}`), place('A', `p${i}`)]).flat(), ...(reverse ? rest.reverse() : rest)])
-  }
-  for (const reverse of [false, true]) near(backtest(cities(reverse), ['A', 'B', 'F'], 'F')!.auc, 0.75, 0.01)
+test('the ranking test: followers score high, cities that look alike score 0.5', () => {
+  const rest = Array.from({ length: 10 }, (_, i) => place('A', `small${i}`))
+  const alike = Array.from({ length: 10 }, (_, i) => [place('A', `x${i}`), place('F', `x${i}`)]).flat()
+  const follower = Array.from({ length: 10 }, (_, i) => ['A', 'B', 'F'].map((b) => place(b, `x${i}`))).flat()
+  assert.equal(testRanking(buildCities([...rest, ...alike]), 'F')!.auc, 0.5)
+  assert.equal(testRanking(buildCities([...rest, ...follower]), 'F')!.auc, 1)
+  assert.deepEqual(testRanking(buildCities([...rest, ...follower, place('F', 'alone')]), 'F'), { present: 10, absent: 10, auc: 1 })
 })
 test('the closest brand is found however few cities it has', () => {
   const affinity = buildAffinity(buildCities([place('A', 'x'), place('Z', 'x'), ...['y', 't'].flatMap((c) => [place('B', c), place('C', c)])]), ['A', 'B', 'C', 'Z'])
@@ -110,8 +88,8 @@ test('snapshots with another spelling are compared as one', () => {
   const now = [place('Alfa', 'c', { country: 'Poland' })]
   assert.deepEqual(alignSpelling([place('ALFA', 'c', { country: 'POLAND' })], now).map((p) => [p.brand, p.country]), [['Alfa', 'Poland']])
 })
-test('the backtest stays silent on small data', () => {
-  assert.equal(backtest(buildCities([place('A', '1'), place('B', '1')]), ['A', 'B'], 'A'), null)
+test('the ranking test stays silent on small data', () => {
+  assert.equal(testRanking(buildCities([place('A', '1'), place('B', '1')]), 'A'), null)
 })
 
 test('a site counts exact competitors and keeps city-level points apart', () => {

@@ -7,7 +7,7 @@ import { bounds, centre, circleRing } from './core/geo.ts'
 import { importTable, readTable, tableMapping } from './core/importer.ts'
 import { reportSite } from './core/scenario.ts'
 import type { Dataset, LngLat, Place } from './core/types.ts'
-import { backtest, findWhitespace, type Candidate } from './core/whitespace.ts'
+import { findWhitespace, testRanking, type Candidate } from './core/whitespace.ts'
 import { AtlasMap, type Camera, type Mark } from './map/AtlasMap.tsx'
 import type { Basemap } from './map/basemap.ts'
 import { densityCells, resolutionForZoom } from './map/density.ts'
@@ -123,8 +123,8 @@ function Workspace({ current, earlier, renames, onRename, onLoad, onDemo }: Work
   const inCountry = useMemo(() => (country ? allCities.filter((c) => c.country === country) : allCities), [allCities, country])
   // With a country chosen, the ranking and its test use that country alone: a chain that never
   // left home would otherwise look predictable just because other countries are in the file.
-  const candidates = useMemo(() => findWhitespace(inCountry, brands, { focus, minBrands }), [inCountry, brands, focus, minBrands])
-  const tested = useMemo(() => backtest(inCountry, brands, focus), [inCountry, brands, focus])
+  const candidates = useMemo(() => findWhitespace(inCountry, focus, minBrands), [inCountry, focus, minBrands])
+  const tested = useMemo(() => testRanking(inCountry, focus), [inCountry, focus])
   const cityless = useMemo(() => current.places.filter((p) => p.brand === focus && !p.city).length, [current, focus])
   const affinity = useMemo(() => buildAffinity(inCountry, brands), [inCountry, brands])
   const reports = useMemo(() => sites.map((s) => ({ ...s, report: reportSite(s.at, radius, focus, current.places, allCities) })), [sites, radius, focus, current, allCities])
@@ -151,7 +151,7 @@ function Workspace({ current, earlier, renames, onRename, onLoad, onDemo }: Work
     if (view === 'gaps') {
       // The cities the brand is in give the ranking its context.
       const own = inCountry.filter((c) => c.counts.has(focus)).map((c) => ({ ref: `city:${c.key}`, at: c.at, icon: 'own', rank: 0, always: true }))
-      return own.concat(candidates.slice(0, 120).map((c, i) => ({ ref: `gap:${c.city.key}`, at: c.city.at, icon: cityDial(c.city, `${Math.round(c.fit * 100)}%`), rank: openGap === c.city.key ? -1 : i, always: false })))
+      return own.concat(candidates.slice(0, 120).map((c, i) => ({ ref: `gap:${c.city.key}`, at: c.city.at, icon: cityDial(c.city, String(c.competingBrands)), rank: openGap === c.city.key ? -1 : i, always: false })))
     }
     if (view === 'overlap' && activePair) {
       return inCountry.filter((c) => c.counts.has(activePair[0]) && c.counts.has(activePair[1]))
@@ -259,7 +259,7 @@ function Workspace({ current, earlier, renames, onRename, onLoad, onDemo }: Work
             onToggle={(brand) => { const next = new Set(selected); if (!next.delete(brand)) next.add(brand); setSelected(next); setSheet([]) }} />
         )}
         {view === 'gaps' && (
-          <WhitespaceView focus={focus} brands={brands} plan={dial} candidates={candidates} backtest={tested} minBrands={minBrands} cityless={cityless} total={totals.get(focus) ?? 0} selected={openGap}
+          <WhitespaceView focus={focus} brands={brands} plan={dial} candidates={candidates} test={tested} minBrands={minBrands} cityless={cityless} total={totals.get(focus) ?? 0} selected={openGap}
             onMinBrands={setMinBrands} onSelect={showGap} onTry={trySite} />
         )}
         {view === 'overlap' && <OverlapView affinity={affinity} focus={focus} pair={activePair} cities={inCountry} onPair={setPair} onCity={showCity} />}
