@@ -34,7 +34,7 @@ export function ExploreView({ shown, brands, plan, selected, focus, unit, areas,
     <>
       <p className="lead" data-testid="shown">{count(shown.length, 'place')}{unit === 'streets' ? ', ' : ' in '}{count(areas.length, ...WORDS[unit])}</p>
 
-      {openData && <p className="note">Only {brands.length} brands have an open list we could use. Many great names are missing, so an empty place on the ring says nothing about them.</p>}
+      {openData && <p className="note">Only {brands.length} brands have an open list we could use. Others may well be on these streets too.</p>}
 
       <section>
         <h2>{unit === 'streets' ? 'Streets with the most brands' : 'Cities with the most places'}</h2>
@@ -82,7 +82,7 @@ function Inside({ area, unit, plan, focus, onPlace }: { area: City; unit: Unit; 
     <div className="why">
       {round && (
         <>
-          <p>{missing.length === 0 ? 'Every brand is here.' : missing.length <= 12 ? <>Not listed here: {missing.join(', ')}.</> : `${missing.length} brands are not listed here.`}</p>
+          <p>{missing.length === 0 ? `All ${plan.slots.size} brands in this data are here.` : missing.length <= 12 ? <>Not listed here: {missing.join(', ')}.</> : `${missing.length} brands are not listed here.`}</p>
           <p>A round past all of them is about {km(round.km)}, measured in straight lines.</p>
         </>
       )}
