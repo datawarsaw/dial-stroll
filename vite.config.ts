@@ -1,5 +1,6 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
+import { licenceText } from './scripts/licences.ts'
 
 /** The only outside host is the optional street map. Vite's dev server needs an inline script, so this is for builds. */
 const CSP = [
@@ -21,6 +22,10 @@ export default defineConfig({
     name: 'content-security-policy',
     apply: 'build',
     transformIndexHtml: () => [{ tag: 'meta', attrs: { 'http-equiv': 'Content-Security-Policy', content: CSP }, injectTo: 'head-prepend' }],
+  }, {
+    name: 'third-party-licences',
+    apply: 'build',
+    generateBundle() { this.emitFile({ type: 'asset', fileName: 'third-party-licences.txt', source: licenceText() }) },
   }],
   build: { chunkSizeWarningLimit: 1500 },
 })

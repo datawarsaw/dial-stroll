@@ -158,6 +158,7 @@ dialog h1 { font-size: 1.5rem; font-stretch: 112%; line-height: 1.2; }
 .issues .error b { color: var(--focus); }
 dialog a { color: var(--steel); }
 dialog footer .note { flex-basis: 100%; }
+dialog footer > a { font-size: .875rem; }
 dialog footer { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; border-block-start: 1px solid var(--line); padding-block-start: .9rem; }
 .blank { padding: 2rem; }
 

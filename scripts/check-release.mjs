@@ -11,7 +11,7 @@ const walk = (dir) => readdirSync(dir).flatMap((name) => {
   const path = join(dir, name)
   return statSync(path).isDirectory() ? walk(path) : [path.replaceAll('\\', '/')]
 })
-const SKIP = /^(node_modules|dist|\.git|test-results|playwright-report)(\/|$)|\.zip$/
+const SKIP = /^(node_modules|dist|\.git|test-results|playwright-report|local-data)(\/|$)|\.zip$/
 /** Git knows which files count. An unpacked archive has no Git, so there every file counts. */
 const tracked = existsSync('.git')
   ? execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard'], { encoding: 'utf8' }).split('\n').filter((f) => f && existsSync(f))
@@ -43,6 +43,12 @@ for (const [path, info] of Object.entries(JSON.parse(readFileSync('package-lock.
   if (!path || info.dev || info.optional) continue
   shipped[info.license ?? 'none'] = (shipped[info.license ?? 'none'] ?? 0) + 1
   if (!ALLOWED.has(info.license)) failures.push(`${path}: licence ${info.license ?? 'missing'}`)
+}
+
+const notices = existsSync('dist/third-party-licences.txt') ? readFileSync('dist/third-party-licences.txt', 'utf8') : ''
+for (const [path, info] of Object.entries(JSON.parse(readFileSync('package-lock.json', 'utf8')).packages)) {
+  if (!path || info.dev || info.optional) continue
+  if (!notices.includes(`${path.replace(/^.*node_modules\//, '')} ${info.version}\n`)) failures.push(`${path}: missing from third-party-licences.txt`)
 }
 
 console.log(`${tracked.length} source files, ${built.length} built files, shipped licences ${JSON.stringify(shipped)}`)

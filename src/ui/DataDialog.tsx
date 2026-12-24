@@ -115,6 +115,7 @@ export function DataDialog({ current, earlier, onLoad, onDemo, onClose }: Props)
         <span className="note">No data yet? <a href="https://www.alltheplaces.xyz/" target="_blank" rel="noreferrer noopener">All the Places</a> publishes store lists of many brands under CC0. Its GeoJSON files open here as they are.</span>
         <button className="link" onClick={() => download('template.csv', TEMPLATE, 'text/csv')}>Get a CSV template</button>
         <button className="link" onClick={() => download('places.geojson', toGeoJson(current.places), 'application/geo+json')}>Save open data as GeoJSON</button>
+        {import.meta.env.PROD && <a href="./third-party-licences.txt" target="_blank" rel="noreferrer">Licences</a>}
         {!current.synthetic && <button className="link" onClick={onDemo}>Go back to the demo</button>}
       </footer>
       </div>
