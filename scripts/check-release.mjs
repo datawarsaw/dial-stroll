@@ -24,7 +24,7 @@ const SECRET = /(api[_-]?key|secret|password)\s*[:=]\s*['"][^'"]{8,}|gh[pousr]_[
 // Hosts the app may name. The second line is only text inside libraries: namespaces, help links, examples.
 // Documentation may link anywhere.
 const HOSTS = new Set(['tiles.openfreemap.org', 'www.alltheplaces.xyz', 'example.com', '127.0.0.1',
-  'www.w3.org', 'github.com', 'maplibre.invalid', 'maplibre.org', 'react.dev', 'wiki.openstreetmap.org'])
+  'www.w3.org', 'www.topografix.com', 'github.com', 'maplibre.invalid', 'maplibre.org', 'react.dev', 'wiki.openstreetmap.org'])
 const TEXT = /\.(ts|tsx|js|mjs|json|geojson|css|html|md|svg|yml|txt)$/
 for (const file of [...tracked, ...built]) {
   if (!TEXT.test(file) || file === 'scripts/check-release.mjs' || file === 'package-lock.json') continue
