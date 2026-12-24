@@ -239,6 +239,35 @@ test('joined files may name a field differently', () => {
   const apart = joinTables([file('a.csv', 'city'), { name: 'b.csv', table: readTable('b.csv', 'brand,town,lng,lat\nB,Rome,1,1') }])
   assert.deepEqual(importTable(apart, tableMapping(apart)).places.map((p) => p.city), ['Rome', 'Rome'])
 })
+test('joined files keep their own names for the coordinate columns', () => {
+  const file = (name: string, head: string, row: string) => ({ name, table: readTable(name, `${head}\n${row}`) })
+  const table = joinTables([
+    file('a.csv', 'id,brand,city,lng,lat', '1,A,Rome,1,2'),
+    file('b.csv', 'id,brand,city,longitude,latitude', '2,B,Oslo,3,4'),
+  ])
+  const { places, issues } = importTable(table, tableMapping(table))
+  assert.deepEqual(issues, [])
+  assert.deepEqual(places.map((p) => [p.id, p.at]), [['1', [1, 2]], ['2', [3, 4]]])
+  // A manual mapping that names the first file's columns still reads the second file's aliases.
+  const manual = importTable(table, { id: 'id', brand: 'brand', city: 'city', lng: 'lng', lat: 'lat' })
+  assert.deepEqual(manual.places.map((p) => p.at), [[1, 2], [3, 4]])
+})
+test('a manual mapping names the one column to read', () => {
+  const table = readTable('x.csv', 'id,brand,city,lng,lat,longitude,latitude\n1,A,Rome,1,2,3,4')
+  const { places } = importTable(table, { id: 'id', brand: 'brand', city: 'city', lng: 'longitude', lat: 'latitude' })
+  assert.deepEqual(places.map((p) => p.at), [[3, 4]])
+})
+test('a malformed row in a joined file is counted against its own header', () => {
+  const file = (name: string, text: string) => ({ name, table: readTable(name, text) })
+  const table = joinTables([
+    file('a.csv', 'id,brand,city,lng,lat\n1,A,Rome,1,2'),
+    file('b.csv', 'id,brand,lng,lat,country,source\n2,B,3,4,IT,https://example.com,extra,more'),
+  ])
+  const { issues } = importTable(table, tableMapping(table))
+  const malformed = issues.find((i) => i.message.includes('values for'))!
+  assert.equal(malformed.file, 'b.csv')
+  assert.match(malformed.message, /8 values for 6 columns/)
+})
 test('problems are summed up by kind', () => {
   const { issues } = read('x.csv', 'id,brand,city,lng,lat\n1,A,R,1,95\n2,A,R,1,96\n3,,R,1,1')
   assert.deepEqual(summarise(issues).map((s) => s.count), [2, 1])
