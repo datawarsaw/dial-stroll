@@ -76,6 +76,18 @@ test('the walk visits each place once and is as short as it can be on a line', (
 test('GPX escapes names', () => {
   assert.match(toGpx('A & B', [onStreet('<x>', 0)]), /<name>A &#38; B<\/name>[\s\S]*&#60;x&#62;/)
 })
+test('GPX writes plain decimals and turns longitude 180 into -180', () => {
+  const gpx = toGpx('walk', [
+    onStreet('A', 0, { at: [180, 0] }),
+    onStreet('B', 0, { at: [1e-7, 52.2297] }),
+    onStreet('C', 0, { at: [21.0122004, -0.0000004] }),
+  ])
+  assert.match(gpx, /lat="0" lon="-180"/)
+  assert.match(gpx, /lat="52.2297" lon="0"/)
+  assert.match(gpx, /lat="0" lon="21.0122"/)
+  assert.doesNotMatch(gpx, /\d[eE][+-]\d/)
+  assert.match(gpx, /<rtept /)
+})
 test('a street gap is marked when the brand is somewhere in that city', () => {
   const places = [onStreet('A', 0), onStreet('B', 50), onStreet('C', 100), onStreet('F', 0, { precision: 'city' })]
   assert.deepEqual(findWhitespace(buildStreets(places), 'F', 1, places).map((c) => c.unsure), [true])
@@ -278,6 +290,17 @@ test('shop formats can be joined into one brand', () => {
 })
 test('villages that share a name are kept apart', () => {
   assert.equal(buildCities([place('A', 'Nowa Wieś', { at: [17, 51] }), place('B', 'Nowa Wieś', { at: [22, 53] }), place('C', 'Nowa Wieś', { at: [17.01, 51] })]).length, 2)
+})
+test('a row with coordinates wins an ID over a row without them', () => {
+  const { places, issues } = read('x.csv', ['id,brand,city,lng,lat', '1,A,Rome,,', '1,A,Rome,12.5,41.9'].join('\n'))
+  assert.deepEqual(places.map((p) => [p.id, p.at]), [['1', [12.5, 41.9]]])
+  const dropped = issues.find((i) => i.level === 'error')!
+  assert.equal(dropped.row, 2)
+  assert.match(dropped.message, /row 3/)
+  // The other way round, the row that came first keeps the ID.
+  const reverse = read('x.csv', 'id,brand,city,lng,lat\n1,A,Rome,12.5,41.9\n1,A,Rome,,')
+  assert.deepEqual(reverse.places.map((p) => p.at), [[12.5, 41.9]])
+  assert.match(reverse.issues.at(-1)!.message, /already used in row 2/)
 })
 test('two brands at one address are both kept', () => {
   assert.equal(read('x.csv', 'id,brand,city,lng,lat\n1,A,Rome,12.5,41.9\n2,B,Rome,12.5,41.9').places.length, 2)

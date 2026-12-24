@@ -173,7 +173,7 @@ export function cityFromAddress(address: string): string {
 export function importTable(table: Table, mapping: Mapping, fallbackDate = ''): ImportResult {
   const places: Place[] = []
   const issues: Issue[] = []
-  const seen = new Map<string, string>()
+  const seen = new Map<string, { where: string; located: boolean }>()
   // Joined files may name one field differently. A guessed column falls back to its other names.
   const guess = guessMapping(table.columns)
   const sources = Object.fromEntries(FIELDS.map((field) => {
@@ -235,9 +235,20 @@ export function importTable(table: Table, mapping: Mapping, fallbackDate = ''): 
       id = `auto:${[brand, name, city, ...(located ? [lng.toFixed(4), lat.toFixed(4)] : [address])].join('|').toLowerCase()}`
       report('warning', 'No ID. One was made from the brand, name and position.')
     }
+    const where = `row ${line}${file && ` of ${file}`}`
     const used = seen.get(id)
-    if (used !== undefined) { report('error', `This ID is already used in ${used}.`); return }
-    seen.set(id, `row ${line}${file && ` of ${file}`}`)
+    if (used !== undefined) {
+      const earlier = homeless.findIndex((h) => h.place.id === id)
+      if (located && earlier >= 0) {
+        // The row with coordinates wins; the earlier row without them is dropped and reported.
+        const [dropped] = homeless.splice(earlier, 1)
+        Object.assign(dropped.issue, { level: 'error', message: `This ID is used in ${where}, which has coordinates.` })
+      } else {
+        report('error', `This ID is already used in ${used.where}.`)
+        return
+      }
+    }
+    seen.set(id, { where, located })
 
     if (lng === 0 && lat === 0) report('warning', 'The point is at 0, 0. It may be a missing value.')
     if (city && !stated) report('warning', 'No city. It was read from the address.')
