@@ -1,3 +1,4 @@
+import { useState, type KeyboardEvent } from 'react'
 import { orderBySimilarity, similarity, type Affinity } from '../core/affinity.ts'
 import type { City } from '../core/cities.ts'
 import { monogram } from '../core/dial.ts'
@@ -16,6 +17,19 @@ interface Props {
 const SHOWN = 24
 
 export function OverlapView({ affinity: all, focus, pair, cities, onPair, onCity }: Props) {
+  // One tab stop for the whole matrix. Arrow keys move inside it.
+  const [cell, setCell] = useState<[number, number]>([0, 1])
+  const move = (event: KeyboardEvent<HTMLDivElement>) => {
+    const step = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[event.key]
+    if (!step) return
+    event.preventDefault()
+    let [row, column] = [cell[0] + step[0], cell[1] + step[1]]
+    // The diagonal holds no button, so step over it.
+    if (row === column) { row += step[0]; column += step[1] }
+    if (Math.min(row, column) < 0 || Math.max(row, column) >= order.length) return
+    setCell([row, column])
+    event.currentTarget.querySelector<HTMLElement>(`[data-cell="${row},${column}"]`)?.focus()
+  }
   const total = all.brands.length
   const kept = total <= SHOWN ? all.brands.map((_, i) => i)
     : all.brands.map((_, i) => i).sort((x, y) => Number(all.brands[y] === focus) - Number(all.brands[x] === focus) || all.reach[y] - all.reach[x]).slice(0, SHOWN)
@@ -34,21 +48,22 @@ export function OverlapView({ affinity: all, focus, pair, cities, onPair, onCity
     <>
       <p className="lead">{focus} overlaps most with {brands[closest[0]]}</p>
       <p className="note">Each square is the number of cities two brands share, divided by the cities either is in. Darker means they turn up together more. Pick a square to see those cities.{total > SHOWN && ` The ${SHOWN} brands in the most cities are shown, out of ${total}.`}</p>
-      <div className="matrix" role="grid" aria-label="Shared cities by pair of brands" style={{ gridTemplateColumns: `minmax(4.5rem,auto) repeat(${order.length}, minmax(24px, 1fr))` }}>
+      <div className="matrix" role="grid" onKeyDown={move} aria-label="Shared cities by pair of brands" style={{ gridTemplateColumns: `minmax(4.5rem,auto) repeat(${order.length}, minmax(24px, 1fr))` }}>
         <div role="row">
           <span role="columnheader" className="corner">Brand</span>
           {order.map((c) => <span role="columnheader" key={c} title={brands[c]} aria-label={brands[c]} className={c === f ? 'focus' : ''}>{monogram(brands[c])}</span>)}
         </div>
-        {order.map((r) => (
+        {order.map((r, row) => (
           <div role="row" key={r}>
             <span role="rowheader" className={r === f ? 'focus' : ''}>{brands[r]}</span>
-            {order.map((c) => {
+            {order.map((c, column) => {
               const value = similarity(affinity, r, c)
               const active = (brands[r] === a && brands[c] === b) || (brands[r] === b && brands[c] === a)
               const text = `${brands[r]} and ${brands[c]}: ${percent(value)}, ${count(affinity.shared[r][c], 'shared city', 'shared cities')}`
               return r === c ? <span role="gridcell" key={c} className="self" /> : (
                 <span role="gridcell" key={c}>
-                  <button title={text} aria-label={text} aria-pressed={active} onClick={() => onPair([brands[r], brands[c]])}
+                  <button title={text} aria-label={text} aria-pressed={active} data-cell={`${row},${column}`}
+                    tabIndex={cell[0] === row && cell[1] === column ? 0 : -1} onClick={() => { setCell([row, column]); onPair([brands[r], brands[c]]) }}
                     style={{ backgroundColor: `color-mix(in oklab, #1f369b ${Math.round((value / max) * 100)}%, #e3e9f6)` }} />
                 </span>
               )

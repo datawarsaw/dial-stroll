@@ -26,11 +26,13 @@ export function ScenarioView({ focus, sites, active, radius, placing, onRadius, 
       <div className="line">
         <button className="button" onClick={onPlace} aria-pressed={placing}>{placing ? 'Click the map to place it' : sites.length ? 'Place another site' : 'Place a site'}</button>
         <label>Radius{' '}
-          <select value={radius} onChange={(e) => onRadius(Number(e.target.value))}>
+          <select name="radius" value={radius} onChange={(e) => onRadius(Number(e.target.value))}>
             {RADII.map((r) => <option key={r} value={r}>{r} km</option>)}
           </select>
         </label>
       </div>
+
+      {placing && <p className="note">Or move to the map with Tab, use the arrow keys, and press Enter to place it in the centre. Escape cancels.</p>}
 
       {sites.length > 0 && (
         <div className="scroll">
@@ -54,7 +56,7 @@ export function ScenarioView({ focus, sites, active, radius, placing, onRadius, 
       {site && (
         <section>
           <h2>Within {radius} km of {site.label}</h2>
-          {site.report.own.length > 0 && <p className="warn">{count(site.report.own.length, `${focus} place`)} already inside this radius. The two would share the same area.</p>}
+          {site.report.own.length > 0 && <p className="warn">{count(site.report.own.length, `${focus} place`)} already inside this radius. A new one would share the same area.</p>}
           {site.report.brands.length === 0 ? <p className="note">No competitor is listed here. Try a wider radius.</p> : (
             <table>
               <thead><tr><th>Brand</th><th>Places</th><th>Nearest</th></tr></thead>

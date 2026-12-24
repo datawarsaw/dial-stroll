@@ -190,7 +190,7 @@ export function importTable(table: Table, mapping: Mapping, fallbackDate = ''): 
     if (!Number.isFinite(lng) || !Number.isFinite(lat)) { report('error', 'No usable coordinates.'); return }
     if (Math.abs(lat) > 90 || Math.abs(lng) > 180) {
       const swapped = Math.abs(lat) <= 180 && Math.abs(lng) <= 90
-      report('error', `Coordinates out of range (longitude ${lng}, latitude ${lat}).${swapped ? ' They look swapped.' : ''}`)
+      report('error', `Coordinates out of range (longitude ${lng}, latitude ${lat}).${swapped ? ' They may be swapped.' : ''}`)
       return
     }
     const city = text(row, 'city')

@@ -224,7 +224,7 @@ function Workspace({ current, earlier, onLoad, onDemo }: WorkspaceProps) {
       <header className="top">
         <h1>Watch Atlas <span>Open</span></h1>
         <label className="brand">Your brand
-          <select value={focus} onChange={(e) => { setFocus(e.target.value); setPair(null); setOpenGap(null) }}>
+          <select name="brand" value={focus} onChange={(e) => { setFocus(e.target.value); setPair(null); setOpenGap(null) }}>
             {brands.map((b) => <option key={b}>{b}</option>)}
           </select>
         </label>
@@ -242,9 +242,9 @@ function Workspace({ current, earlier, onLoad, onDemo }: WorkspaceProps) {
       <main className="panel">
         {view !== 'site' && (
           <div className="filters">
-            {view === 'explore' && <input type="search" placeholder="Search" aria-label="Search by city, brand or name" value={query} onChange={(e) => setQuery(e.target.value)} />}
+            {view === 'explore' && <input type="search" name="search" placeholder="Search" aria-label="Search by city, brand or name" value={query} onChange={(e) => setQuery(e.target.value)} />}
             {countries.length > 1 && (
-              <select aria-label="Country" value={country ?? ''} onChange={(e) => {
+              <select name="country" aria-label="Country" value={country ?? ''} onChange={(e) => {
                 const next = e.target.value || null
                 setCountry(next)
                 goTo(next ? current.places.filter((p) => p.country === next) : current.places, 9)
@@ -257,7 +257,7 @@ function Workspace({ current, earlier, onLoad, onDemo }: WorkspaceProps) {
         )}
         {view === 'explore' && (
           <ExploreView shown={shown} brands={brandRows} plan={dial} selected={selected} focus={focus} cities={shownCities} density={density}
-            onDensity={setDensity} onCity={showCity} onClear={() => setSelected(new Set())}
+            onDensity={setDensity} onCity={showCity} onPlace={showPlace} onClear={() => setSelected(new Set())}
             onToggle={(brand) => { const next = new Set(selected); if (!next.delete(brand)) next.add(brand); setSelected(next); setSheet([]) }} />
         )}
         {view === 'gaps' && (
@@ -280,9 +280,9 @@ function Workspace({ current, earlier, onLoad, onDemo }: WorkspaceProps) {
           onBasemapError={(message) => { setBasemap('plain'); setNotice(`${message} The plain map stays on.`) }} />
         <div className="legend">
           {(view === 'explore' && !density) || view === 'gaps' || view === 'overlap' ? (
-            <p>Each brand has its own place on the ring. <i className="key here" /> listed <i className="key gone" /> not listed <i className="key focus" /> {focus}{view === 'gaps' && <> <i className="key own" /> {focus} is here</>}</p>
-          ) : view === 'changes' && changes ? <p><i className="symbol opened">+</i> added <i className="symbol closed">×</i> removed <i className="symbol moved">→</i> moved</p> : null}
-          <label><input type="checkbox" checked={basemap === 'streets'} onChange={(e) => { setNotice(''); setBasemap(e.target.checked ? 'streets' : 'plain') }} /> Street map <small>loads from openfreemap.org</small></label>
+            <p><span className="wide">Each brand has its own place on the ring.</span> <span><i className="key here" /> listed</span> <span><i className="key gone" /> not listed</span> <span><i className="key focus" /> {focus}</span>{view === 'gaps' && <> <span><i className="key own" /> {focus} is here</span></>}</p>
+          ) : view === 'changes' && changes ? <p><span><i className="symbol opened">+</i> added</span> <span><i className="symbol closed">×</i> removed</span> <span><i className="symbol moved">→</i> moved</span></p> : null}
+          <label><input type="checkbox" name="streets" checked={basemap === 'streets'} onChange={(e) => { setNotice(''); setBasemap(e.target.checked ? 'streets' : 'plain') }} /> Street map <small>loads from openfreemap.org</small></label>
           {notice && <p className="warn" role="alert">{notice}</p>}
         </div>
         {sheet.length > 0 && <PlaceSheet places={sheet} focus={focus} onClose={() => setSheet([])} onPick={(p) => setSheet([p])} />}

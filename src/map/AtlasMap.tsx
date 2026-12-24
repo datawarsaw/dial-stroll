@@ -49,7 +49,9 @@ export function AtlasMap(props: AtlasMapProps) {
     mapRef.current = map
     map.touchZoomRotate.disableRotation()
     map.addControl(new NavigationControl({ showCompass: false }), 'top-right')
-    map.addControl(new AttributionControl({ compact: true }), 'bottom-right')
+    // On a phone the credit goes to the free corner, clear of the legend and its street map switch.
+    const narrow = container.current!.clientWidth < 700
+    map.addControl(new AttributionControl({ compact: narrow }), narrow ? 'top-left' : 'bottom-right')
     map.setMissingStyleImageResolver((id) => {
       const image = drawIcon(id)
       if (image) map.addImage(id, image, { pixelRatio: PIXEL_RATIO })
@@ -94,7 +96,12 @@ export function AtlasMap(props: AtlasMapProps) {
       const over = layers.length > 0 && map.queryRenderedFeatures(event.point, { layers }).length > 0
       map.getCanvas().style.cursor = latest.current.placing ? 'crosshair' : over ? 'pointer' : ''
     })
-    map.getCanvas().setAttribute('aria-label', 'Map of places. Everything on it can also be reached from the lists in the panel.')
+    map.getCanvas().setAttribute('aria-label', 'Map of places. Arrow keys move it, plus and minus zoom. The lists in the panel hold the same places.')
+    map.getCanvas().addEventListener('keydown', (event) => {
+      if (event.key !== 'Enter' || !latest.current.placing) return
+      const { lng, lat } = map.getCenter()
+      latest.current.onGround([lng, lat])
+    })
     // A handle for the browser tests and for anyone exploring from the console.
     Object.assign(window, { atlasMap: map })
     return () => { map.remove(); mapRef.current = null }

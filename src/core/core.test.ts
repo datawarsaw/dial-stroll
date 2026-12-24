@@ -154,7 +154,7 @@ test('bad rows are left out, each with its reason', () => {
   assert.deepEqual(places.map((p) => p.brand), ['A', 'C'])
   assert.deepEqual(issues.map((i) => [i.level, i.row]), [['error', 3], ['error', 4], ['error', 5], ['error', 6], ['warning', 7]])
   assert.match(issues[0].message, /row 2/)
-  assert.match(issues[3].message, /swapped/)
+  assert.match(issues[3].message, /may be swapped/)
 })
 test('a decimal comma that shifts the columns is caught, and repeated headers stay apart', () => {
   const { places, issues } = read('x.csv', 'id,brand,city,lng,lat\n1,A,Warsaw,21,01,52,22\n2,A,Warsaw,21.01,52.22')

@@ -67,6 +67,8 @@ input[type=search], .filters select, .line select, .mapping select { border: 1px
 .rows > li > button:hover { background: var(--wash); }
 .rows span { flex: 1; min-inline-size: 0; display: flex; flex-direction: column; line-height: 1.25; }
 .rows b { font-size: 1.125rem; }
+.places { padding: 0 .3rem .7rem 3.8rem; }
+.places .focus { color: var(--focus); }
 .compact > li > button { min-block-size: 2.6rem; }
 .why { padding: .2rem .3rem .9rem 3.8rem; display: grid; gap: .6rem; justify-items: start; font-size: .875rem; }
 
@@ -118,32 +120,38 @@ tr.active th { font-weight: 700; }
 
 .stage { grid-area: stage; position: relative; background: #e3eaf4; min-inline-size: 0; border-inline-start: 1px solid var(--line); }
 .map { position: absolute !important; inset: 0; font: inherit; }
+.placing:has(canvas:focus-visible)::after { content: ""; position: absolute; inset: calc(50% - 14px); border: 3px solid var(--focus); border-radius: 50%; pointer-events: none; z-index: 1; }
 .placing canvas { cursor: crosshair !important; }
 .maplibregl-ctrl-group { border-radius: 3px; box-shadow: 0 0 0 1px #8391b3; }
 .legend { position: absolute; inset-block-end: 1rem; inset-inline-start: 1rem; max-inline-size: min(26rem, calc(100% - 5rem)); background: #fff; padding: .6rem .8rem; font-size: .8125rem; display: grid; gap: .35rem; box-shadow: 0 0 0 1px var(--line); }
-.legend input { accent-color: var(--ink); inline-size: 1.05rem; block-size: 1.05rem; vertical-align: -.2rem; }
+.legend p span { white-space: nowrap; }
+.legend label { min-block-size: 1.75rem; display: flex; align-items: center; gap: .4rem; }
+.legend input { margin: 0; accent-color: var(--ink); inline-size: 1.05rem; block-size: 1.05rem; vertical-align: -.2rem; }
 .legend .symbol { inline-size: 1.05rem; block-size: 1.05rem; vertical-align: middle; }
-.key { display: inline-block; inline-size: .9rem; block-size: .4rem; margin-inline: .5rem .15rem; vertical-align: middle; }
+.key { display: inline-block; inline-size: .9rem; block-size: .4rem; margin-inline: .35rem .1rem; vertical-align: middle; }
 .key.here { background: var(--steel); }
 .key.gone { background: #9aa8c6; block-size: 2px; }
 .key.focus { background: var(--focus); }
 .key.own { background: var(--focus); inline-size: .55rem; block-size: .55rem; border-radius: 50%; }
 
 .sheet { position: absolute; inset-block-start: 1rem; inset-inline-start: 1rem; inline-size: min(21rem, calc(100% - 5rem)); max-block-size: calc(100% - 9rem); overflow-y: auto; background: #fff; padding: 1rem; box-shadow: 0 0 0 1px var(--line), 0 8px 24px rgb(22 36 77 / .16); }
-.sheet header, dialog > header { display: flex; justify-content: space-between; align-items: start; gap: 1rem; }
+.sheet header, dialog header { display: flex; justify-content: space-between; align-items: start; gap: 1rem; }
 .facts { display: grid; grid-template-columns: auto 1fr; gap: .3rem 1rem; font-size: .875rem; margin-block-start: .6rem; }
 .facts dt { color: var(--soft); }
 .facts dd { overflow-wrap: anywhere; }
 .facts .focus { color: var(--focus); font-weight: 700; }
 
-dialog { inline-size: min(44rem, calc(100vw - 2rem)); max-block-size: calc(100dvh - 2rem); border: 0; padding: 1.5rem; color: var(--ink); }
-dialog[open] { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; align-content: start; }
+[hidden] { display: none !important; }
+dialog { inline-size: min(44rem, calc(100vw - 2rem)); max-block-size: calc(100dvh - 2rem); border: 0; padding: 0; color: var(--ink); }
+dialog .body { padding: 1.5rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; align-content: start; }
 dialog::backdrop { background: rgb(22 36 77 / .5); }
 dialog h1 { font-size: 1.5rem; font-stretch: 112%; line-height: 1.2; }
 .drop { display: grid; grid-template-columns: minmax(0, 1fr); gap: .25rem; border: 2px dashed #8391b3; padding: 1.25rem; cursor: pointer; }
 .drop.over { background: var(--wash); border-color: var(--steel); }
 .drop span { font-size: .875rem; color: var(--soft); }
-.drop input { margin-block-start: .5rem; max-inline-size: 100%; }
+.drop input { position: absolute; opacity: 0; inline-size: 1px; block-size: 1px; }
+.drop:focus-within { outline: 3px solid var(--steel); outline-offset: 2px; }
+.drop u { text-underline-offset: 3px; }
 .mapping { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: .75rem; font-size: .875rem; margin-block: .25rem; }
 .mapping select { inline-size: 100%; }
 .issues { max-block-size: 12rem; overflow-y: auto; font-size: .875rem; border: 1px solid var(--line); padding: .5rem .75rem; margin-block: .6rem; }
@@ -163,7 +171,8 @@ dialog footer { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; border-block-
   .data { flex: 1; border: 0; padding: 0; flex-direction: row; align-items: center; gap: .6rem; justify-content: start; }
   nav { padding-inline: .4rem; }
   nav button { font-size: .875rem; padding-inline: .3rem; }
-  .legend { inset-block-end: 2.6rem; inset-inline-start: .4rem; padding: .35rem .5rem; font-size: .75rem; max-inline-size: calc(100% - 3.5rem); }
+  .legend .wide { display: none; }
+  .legend { gap: .1rem; inset-block-end: .4rem; inset-inline-start: .4rem; padding: .35rem .5rem; font-size: .75rem; max-inline-size: calc(100% - 3.5rem); }
   .stage { border: 0; }
   .sheet { inset: .5rem auto auto .5rem; max-block-size: calc(100% - 1rem); z-index: 2; }
   .panel { padding-inline: .9rem; }

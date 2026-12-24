@@ -17,10 +17,12 @@ interface Props {
   onClear: () => void
   onDensity: (on: boolean) => void
   onCity: (city: City) => void
+  onPlace: (place: Place) => void
 }
 
-export function ExploreView({ shown, brands, plan, selected, focus, cities, density, onToggle, onClear, onDensity, onCity }: Props) {
+export function ExploreView({ shown, brands, plan, selected, focus, cities, density, onToggle, onClear, onDensity, onCity, onPlace }: Props) {
   const [all, setAll] = useState(false)
+  const [open, setOpen] = useState<string | null>(null)
   const max = Math.max(1, brands[0]?.total ?? 0)
   const ranked = [...cities].sort((a, b) => b.places.length - a.places.length || a.label.localeCompare(b.label))
   return (
@@ -41,7 +43,7 @@ export function ExploreView({ shown, brands, plan, selected, focus, cities, dens
             <li key={brand}>
               <button aria-pressed={selected.has(brand)} className={brand === focus ? 'focus' : ''} onClick={() => onToggle(brand)}>
                 <span>{brand}</span>
-                <i style={{ inlineSize: `${(total / max) * 100}%` }} />
+                <i hidden={total === 0} style={{ inlineSize: `${(total / max) * 100}%` }} />
                 <b>{total}</b>
               </button>
             </li>
@@ -54,12 +56,19 @@ export function ExploreView({ shown, brands, plan, selected, focus, cities, dens
         {ranked.length === 0 && <p className="note">Nothing matches. Clear the search or show all brands.</p>}
         <ul className="rows">
           {ranked.slice(0, all ? undefined : 12).map((city) => (
-            <li key={city.key}>
-              <button onClick={() => onCity(city)}>
+            <li key={city.key} className={open === city.key ? 'open' : ''}>
+              <button aria-expanded={open === city.key} onClick={() => { setOpen(open === city.key ? null : city.key); if (open !== city.key) onCity(city) }}>
                 <Dial present={new Set(city.counts.keys())} plan={plan} focus={focus}>{String(city.places.length)}</Dial>
                 <span><strong>{city.label}</strong><small>{city.country}</small></span>
                 <small>{count(city.counts.size, 'brand')}</small>
               </button>
+              {open === city.key && (
+                <ul className="places">
+                  {[...city.places].sort((a, b) => a.brand.localeCompare(b.brand) || a.name.localeCompare(b.name)).map((p) => (
+                    <li key={p.id}><button className={p.brand === focus ? 'link focus' : 'link'} onClick={() => onPlace(p)}>{p.name}</button></li>
+                  ))}
+                </ul>
+              )}
             </li>
           ))}
         </ul>

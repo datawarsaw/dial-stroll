@@ -33,8 +33,8 @@ export function ChangesView({ report, focus, onPlace, onAdd }: Props) {
             {report.brands.map((b) => (
               <tr key={b.brand} className={b.brand === focus ? 'active' : ''}>
                 <th>{b.brand}</th>
-                <td><span>{b.closed}</span><i className="closed" style={{ inlineSize: `${(b.closed / span) * 3.2}rem` }} /></td>
-                <td><i className="opened" style={{ inlineSize: `${(b.opened / span) * 3.2}rem` }} /><span>{b.opened}</span></td>
+                <td><span>{b.closed}</span><i className="closed" hidden={b.closed === 0} style={{ inlineSize: `${(b.closed / span) * 3.2}rem` }} /></td>
+                <td><i className="opened" hidden={b.opened === 0} style={{ inlineSize: `${(b.opened / span) * 3.2}rem` }} /><span>{b.opened}</span></td>
                 <td>{b.net > 0 ? `+${b.net}` : b.net < 0 ? `−${-b.net}` : '0'}</td>
               </tr>
             ))}

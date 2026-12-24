@@ -47,7 +47,7 @@ export function WhitespaceView({ focus, brands, plan, candidates, backtest, minB
       </p>
       <label className="slider">
         <span>At least {count(minBrands, 'competing brand')}</span>
-        <input type="range" min={1} max={Math.max(1, brands.length - 1)} value={minBrands} onChange={(e) => onMinBrands(Number(e.target.value))} />
+        <input type="range" name="min-brands" min={1} max={Math.max(1, brands.length - 1)} value={minBrands} onChange={(e) => onMinBrands(Number(e.target.value))} />
       </label>
 
       <section className="check" data-testid="backtest">

@@ -54,15 +54,16 @@ export function DataDialog({ current, earlier, onLoad, onDemo, onClose }: Props)
   const load = (as: 'current' | 'earlier') => onLoad({ name: file!.name, synthetic: false, places: result!.places }, as)
 
   return (
-    <dialog ref={dialog} onClose={onClose} aria-labelledby="data-title">
+    <dialog ref={dialog} onClose={onClose} onClick={(e) => { if (e.target === e.currentTarget) dialog.current?.close() }} aria-labelledby="data-title">
+      <div className="body">
       <header><h1 id="data-title">Data</h1><button className="close" aria-label="Close" onClick={() => dialog.current?.close()}>×</button></header>
       <p>Open: <strong>{current.name}</strong>, {count(current.places.length, 'place')}.{earlier && <> Compared with <strong>{earlier.name}</strong>, {count(earlier.places.length, 'place')}.</>}</p>
       <label className={over ? 'drop over' : 'drop'}
         onDragOver={(e) => { e.preventDefault(); setOver(true) }} onDragLeave={() => setOver(false)}
         onDrop={(e) => { e.preventDefault(); setOver(false); void read(e.dataTransfer.files) }}>
-        <strong>Choose GeoJSON or CSV files, or drop them here</strong>
+        <strong><u>Choose GeoJSON or CSV files</u>, or drop them here</strong>
         <span>Pick several at once if each brand has its own file. They are read in this browser, never uploaded, and gone when you close the tab.</span>
-        <input type="file" multiple accept=".csv,.tsv,.txt,.json,.geojson" onChange={(e) => { const input = e.target; void read(e.target.files).then(() => { input.value = '' }) }} />
+        <input type="file" name="files" multiple accept=".csv,.tsv,.txt,.json,.geojson" onChange={(e) => { const input = e.target; void read(e.target.files).then(() => { input.value = '' }) }} />
       </label>
       {error && <p className="warn" role="alert">{error}</p>}
 
@@ -72,7 +73,7 @@ export function DataDialog({ current, earlier, onLoad, onDemo, onClose }: Props)
           <div className="mapping">
             {FIELDS.filter((f) => file.table.kind === 'csv' || (f !== 'lng' && f !== 'lat')).map((field) => (
               <label key={field}>{LABELS[field]}{REQUIRED.includes(field) && ' (required)'}
-                <select value={mapping[field] ?? ''} onChange={(e) => setMapping({ ...mapping, [field]: e.target.value || undefined })}>
+                <select name={field} value={mapping[field] ?? ''} onChange={(e) => setMapping({ ...mapping, [field]: e.target.value || undefined })}>
                   <option value="">Not in the file</option>
                   {file.table.columns.filter((c) => !c.startsWith('$')).map((c) => <option key={c}>{c}</option>)}
                 </select>
@@ -116,6 +117,7 @@ export function DataDialog({ current, earlier, onLoad, onDemo, onClose }: Props)
         <button className="link" onClick={() => download('places.geojson', toGeoJson(current.places), 'application/geo+json')}>Save open data as GeoJSON</button>
         {!current.synthetic && <button className="link" onClick={onDemo}>Go back to the demo</button>}
       </footer>
+      </div>
     </dialog>
   )
 }
