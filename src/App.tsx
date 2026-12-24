@@ -82,7 +82,7 @@ function Workspace({ current, earlier, renames, onRename, onLoad, onDemo }: Work
   const dial = useMemo(() => assignPositions(totals, focus), [totals, focus])
   // Streets are the better lens when brands seek each other's company, as luxury brands do.
   const [unit, setUnit] = useState<Unit>(() =>
-    allStreets.length >= 10 && allStreets.reduce((sum, s) => sum + s.places.length, 0) > current.places.length * 0.35 ? 'streets' : 'cities')
+    allStreets.length >= 10 ? 'streets' : 'cities')
   const [openArea, setOpenArea] = useState<string | null>(null)
   const [query, setQuery] = useState('')
   const [country, setCountry] = useState<string | null>(null)

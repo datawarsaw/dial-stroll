@@ -4,7 +4,7 @@
 
 A place without a city gets the town that follows the postcode in its address, when there is one. A place without coordinates is put in the middle of its city, marked as city level, and never enters a distance count.
 
-**Street.** Places no more than 150 m from the next one form a chain. A chain with at least three brands is a street. A mall or two joined streets can therefore count as one. City-level points are left out, because they have no real position. The name is the most common street in the addresses. Streets are built from all places in the file, so a filter never changes them. The app opens on streets when there are at least 10 and they hold over 35% of all places, and on cities otherwise.
+**Street.** Places no more than 150 m from the next one form a chain. A chain with at least three brands is a street. A mall or two joined streets can therefore count as one. City-level points are left out, because they have no real position. The name is the most common street in the addresses. Streets are built from all places in the file, so a filter never changes them. The app opens on streets when there are at least 10, and on cities otherwise.
 
 On a private list of 2,798 watch shops of 15 brands this finds 282 streets, half of them no longer than 140 m. The count stays between 265 and 291 for any limit from 120 to 250 m.
 
