@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { buildAffinity, closestBrand, orderBySimilarity, similarity } from './affinity.ts'
 import { compareSnapshots } from './changes.ts'
-import { buildCities, cityKey, fold } from './cities.ts'
+import { buildCities, cityKey, fold, type City } from './cities.ts'
 import { alignSpelling, formatsOfOneChain, renameBrands } from './brands.ts'
 import { assignPositions, MAX_POSITIONS, monogram } from './dial.ts'
 import { bounds, centre, circleRing, distanceKm } from './geo.ts'
@@ -125,8 +125,28 @@ test('the ranking test: followers score high, cities that look alike score 0.5',
   const alike = Array.from({ length: 10 }, (_, i) => [place('A', `x${i}`), place('F', `x${i}`)]).flat()
   const follower = Array.from({ length: 10 }, (_, i) => ['A', 'B', 'F'].map((b) => place(b, `x${i}`))).flat()
   assert.equal(testRanking(buildCities([...rest, ...alike]), 'F')!.auc, 0.5)
+  assert.equal(testRanking(buildCities([...rest, ...alike]), 'F')!.allTied, true)
   assert.equal(testRanking(buildCities([...rest, ...follower]), 'F')!.auc, 1)
-  assert.deepEqual(testRanking(buildCities([...rest, ...follower, place('F', 'alone')]), 'F'), { present: 10, absent: 10, auc: 1 })
+  assert.equal(testRanking(buildCities([...rest, ...follower]), 'F')!.allTied, false)
+  assert.deepEqual(testRanking(buildCities([...rest, ...follower, place('F', 'alone')]), 'F'), { present: 10, absent: 10, auc: 1, allTied: false })
+})
+test('the ranking test flags allTied only when every compared pair ties', () => {
+  const city = (key: string, counts: Record<string, number>): City =>
+    ({ key, label: key, country: 'X', at: [0, 0], places: [], counts: new Map(Object.entries(counts)) })
+  const tied = [
+    ...Array.from({ length: 8 }, (_, i) => city(`p${i}`, { F: 1, A: 1 })),
+    ...Array.from({ length: 8 }, (_, i) => city(`a${i}`, { A: 1 })),
+  ]
+  assert.deepEqual(testRanking(tied, 'F'), { present: 8, absent: 8, auc: 0.5, allTied: true })
+  // Half the pairs win and half lose, so 0.5 again, but not every pair ties.
+  const mixed = [
+    ...Array.from({ length: 8 }, (_, i) => city(`p${i}`, { F: 1, A: 1 })),
+    ...Array.from({ length: 8 }, (_, i) => city(`q${i}`, { F: 1, A: 1, B: 1, C: 1 })),
+    ...Array.from({ length: 16 }, (_, i) => city(`a${i}`, { A: 1, B: 1 })),
+  ]
+  const result = testRanking(mixed, 'F')!
+  assert.equal(result.auc, 0.5)
+  assert.equal(result.allTied, false)
 })
 test('the closest brand is found however few cities it has', () => {
   const affinity = buildAffinity(buildCities([place('A', 'x'), place('Z', 'x'), ...['y', 't'].flatMap((c) => [place('B', c), place('C', c)])]), ['A', 'B', 'C', 'Z'])
