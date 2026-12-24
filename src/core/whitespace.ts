@@ -28,6 +28,8 @@ export interface RankingTest {
   absent: number
   /** Chance that a city with the brand has more competing brands than one without it. 0.5 is a coin toss. */
   auc: number
+  /** True when every compared pair ties, so the 50% says nothing about the ranking. */
+  allTied: boolean
 }
 
 /** Works for cities and for streets. `places` is only needed to spot gaps that may not be real. */
@@ -59,7 +61,9 @@ export function testRanking(cities: readonly City[], focus: string, minOthers = 
     if (others >= minOthers) (has ? present : absent).push(others)
   }
   if (present.length < MIN_TEST_CITIES || absent.length < MIN_TEST_CITIES) return null
-  return { present: present.length, absent: absent.length, auc: auc(present, absent) }
+  // Every pair ties exactly when all the counted values are one and the same.
+  const allTied = new Set([...present, ...absent]).size === 1
+  return { present: present.length, absent: absent.length, auc: auc(present, absent), allTied }
 }
 
 /** Share of pairs in which the positive is larger. Ties count as half. */
