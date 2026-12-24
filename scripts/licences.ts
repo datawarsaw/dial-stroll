@@ -12,7 +12,10 @@ export function shippedPackages(): Entry[] {
     .filter(([path, info]) => path && ((!info.dev && !info.optional) || path === 'node_modules/world-atlas'))
     .map(([path, info]) => {
       const files = readdirSync(path).filter((f) => /^(licen[cs]e|notice|copying)/i.test(f)).sort()
-      const text = files.map((f) => readFileSync(`${path}/${f}`, 'utf8').trim()).join('\n\n')
+      // Some packages keep the licence at the end of the readme.
+      const readme = files.length ? undefined : readdirSync(path).find((f) => /^readme/i.test(f))
+      const inReadme = readme && readFileSync(`${path}/${readme}`, 'utf8').match(/^#+\s*licen[cs]e[\s\S]*/im)?.[0].trim()
+      const text = inReadme || files.map((f) => readFileSync(`${path}/${f}`, 'utf8').trim()).join('\n\n')
       return {
         name: path.replace(/^.*node_modules\//, ''), version: info.version, licence: info.license ?? 'not stated',
         text: text || `The package has no licence file. It declares ${info.license ?? 'no licence'} in package.json.`,
