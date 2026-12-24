@@ -130,9 +130,15 @@ export function walk(places: readonly Place[]): { order: Place[]; km: number } {
 
 const xml = (text: string) => text.replace(/[<>&"']/g, (c) => `&#${c.charCodeAt(0)};`).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '')
 
+/** GPX 1.1 wants plain decimal degrees: six places at most, no exponents, and 180 as -180. */
+const decimal = (value: number): string => {
+  const text = value.toFixed(6).replace(/\.?0+$/, '')
+  return text === '-0' ? '0' : text
+}
+
 /** A route that phone map apps can open. */
 export function toGpx(name: string, order: readonly Place[]): string {
-  const point = ([lng, lat]: LngLat) => `lat="${lat}" lon="${lng}"`
+  const point = ([lng, lat]: LngLat) => `lat="${decimal(lat)}" lon="${decimal(lng === 180 ? -180 : lng)}"`
   return `<?xml version="1.0" encoding="UTF-8"?>
 <gpx version="1.1" creator="Dial Stroll" xmlns="http://www.topografix.com/GPX/1/1">
 <rte><name>${xml(name)}</name>

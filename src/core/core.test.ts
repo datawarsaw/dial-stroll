@@ -133,6 +133,14 @@ test('the closest brand is found however few cities it has', () => {
   assert.equal(closestBrand(affinity, 'A'), 'Z')
   assert.equal(closestBrand(buildAffinity([], ['A']), 'A'), null)
 })
+test('the closest brand is null for an unknown brand and when no brand overlaps', () => {
+  const apart = buildAffinity(buildCities([place('A', '1'), place('B', '2')]), ['A', 'B'])
+  assert.equal(closestBrand(apart, 'A'), null)
+  assert.equal(closestBrand(apart, 'Nope'), null)
+  const together = buildAffinity(buildCities([place('A', '1'), place('B', '1'), place('C', '2')]), ['A', 'B', 'C'])
+  assert.equal(closestBrand(together, 'A'), 'B')
+  assert.equal(closestBrand(together, 'Nope'), null)
+})
 test('snapshots with another spelling are compared as one', () => {
   const now = [place('Alfa', 'c', { country: 'Poland' })]
   assert.deepEqual(alignSpelling([place('ALFA', 'c', { country: 'POLAND' })], now).map((p) => [p.brand, p.country]), [['Alfa', 'Poland']])
