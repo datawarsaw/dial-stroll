@@ -11,12 +11,16 @@
  *
  * Nothing here measures demand, rent or sales. Absence means "not in this dataset".
  */
-import type { City } from './cities.ts'
+import { cityKey, type City } from './cities.ts'
+import { isApproximate } from './geo.ts'
+import type { Place } from './types.ts'
 
 export interface Candidate {
   city: City
   competingBrands: number
   competitors: number
+  /** The focus brand is in this street's city, but the file does not say where. The gap may not be real. */
+  unsure: boolean
 }
 
 export interface RankingTest {
@@ -26,24 +30,33 @@ export interface RankingTest {
   auc: number
 }
 
-export function findWhitespace(cities: readonly City[], focus: string, minBrands: number): Candidate[] {
+/** Works for cities and for streets. `places` is only needed to spot gaps that may not be real. */
+export function findWhitespace(cities: readonly City[], focus: string, minBrands: number, places: readonly Place[] = []): Candidate[] {
+  const vague = new Set(places.filter((p) => p.brand === focus && isApproximate(p)).map(cityKey))
   return cities
     .filter((city) => !city.counts.has(focus) && city.counts.size >= minBrands)
-    .map((city) => ({ city, competingBrands: city.counts.size, competitors: city.places.length }))
+    .map((city) => ({
+      city, competingBrands: city.counts.size, competitors: city.places.length,
+      unsure: city.town !== undefined && vague.has(cityKey({ city: city.town, country: city.country })),
+    }))
     .sort((a, b) => b.competingBrands - a.competingBrands || b.competitors - a.competitors || a.city.key.localeCompare(b.city.key))
 }
 
 /** Too few cities on either side make the figure meaningless, so none is given. */
 export const MIN_TEST_CITIES = 8
 
-/** Cities where the focus brand stands alone are left out: they have no competitors to count. */
-export function testRanking(cities: readonly City[], focus: string): RankingTest | null {
+/**
+ * Cities where the focus brand stands alone are left out: they have no competitors to count.
+ * A street exists only because three brands stand there, so for streets pass 3. Otherwise a
+ * street that qualifies thanks to the focus brand itself would drag the figure down.
+ */
+export function testRanking(cities: readonly City[], focus: string, minOthers = 1): RankingTest | null {
   const present: number[] = []
   const absent: number[] = []
   for (const city of cities) {
     const has = city.counts.has(focus)
     const others = city.counts.size - (has ? 1 : 0)
-    if (others > 0) (has ? present : absent).push(others)
+    if (others >= minOthers) (has ? present : absent).push(others)
   }
   if (present.length < MIN_TEST_CITIES || absent.length < MIN_TEST_CITIES) return null
   return { present: present.length, absent: absent.length, auc: auc(present, absent) }

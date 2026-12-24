@@ -4,6 +4,8 @@ import type { LngLat, Place } from './types.ts'
 export interface City {
   key: string
   label: string
+  /** Set for a street: the city it is in. */
+  town?: string
   country: string
   at: LngLat
   places: Place[]

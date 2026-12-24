@@ -9,6 +9,7 @@ import { assignPositions, MAX_POSITIONS, monogram } from './dial.ts'
 import { bounds, centre, circleRing, distanceKm } from './geo.ts'
 import { cityFromAddress, countryName, importTable, joinTables, parseCsv, readTable, summarise, tableMapping, toCsv, toGeoJson } from './importer.ts'
 import { reportSite } from './scenario.ts'
+import { buildStreets, streetName, toGpx, walk } from './streets.ts'
 import type { Place } from './types.ts'
 import { auc, findWhitespace, testRanking } from './whitespace.ts'
 
@@ -43,6 +44,42 @@ test('city names fold case, accents and qualifiers', () => {
 })
 test('same city name in two countries is two cities', () => {
   assert.equal(buildCities([place('A', 'Valencia', { country: 'Spain' }), place('A', 'Valencia', { country: 'Venezuela' })]).length, 2)
+})
+
+const onStreet = (brand: string, metres: number, extra: Partial<Place> = {}) => place(brand, 'Town', { at: [metres / 111_320, 0], address: `${metres} Crown Street`, ...extra })
+test('a street is a chain of places with at least three brands', () => {
+  const [street, ...others] = buildStreets([
+    onStreet('A', 0), onStreet('B', 140), onStreet('C', 280), onStreet('A', 500),
+    onStreet('A', 5000), onStreet('B', 5100), onStreet('B', 5200), onStreet('D', 150, { precision: 'city' }),
+  ])
+  assert.equal(others.length, 0)
+  assert.deepEqual([street.label, street.town, street.places.length, street.counts.size], ['Crown Street', 'Town', 3, 3])
+})
+test('streets do not depend on the order of the file', () => {
+  const places = Array.from({ length: 60 }, (_, i) => onStreet('ABCD'[i % 4], (i * 7919) % 6000))
+  const shape = (list: Place[]) => buildStreets(list).map((s) => [s.key, s.places.length]).sort()
+  assert.deepEqual(shape(places), shape(places.toReversed()))
+})
+test('street names skip unit numbers, floors, the town and the country', () => {
+  const name = (...addresses: string[]) => streetName(addresses.map((address) => place('A', 'Milan', { address, country: 'Italy' })), 'Milan')
+  assert.equal(name('Via Montenapoleone 24', 'via montenapoleone, 8, Milan', 'Via Verri 1'), 'Via Montenapoleone')
+  assert.equal(name('Shop B2M-211, 2 Bayfront Avenue', 'Unit 4, Level 2, Bayfront Avenue'), 'Bayfront Avenue')
+  assert.equal(name('Ground Floor, Milan, Italy', '12'), null)
+})
+test('the walk visits each place once and is as short as it can be on a line', () => {
+  const shops = [300, 0, 200, 100, 400].map((m) => onStreet('A', m))
+  const { order, km } = walk(shops)
+  assert.equal(new Set(order).size, 5)
+  near(km, 0.4, 0.001)
+  assert.deepEqual(walk([]), { order: [], km: 0 })
+})
+test('GPX escapes names', () => {
+  assert.match(toGpx('A & B', [onStreet('<x>', 0)]), /<name>A &#38; B<\/name>[\s\S]*&#60;x&#62;/)
+})
+test('a street gap is marked when the brand is somewhere in that city', () => {
+  const places = [onStreet('A', 0), onStreet('B', 50), onStreet('C', 100), onStreet('F', 0, { precision: 'city' })]
+  assert.deepEqual(findWhitespace(buildStreets(places), 'F', 1, places).map((c) => c.unsure), [true])
+  assert.deepEqual(findWhitespace(buildStreets(places), 'G', 1, places).map((c) => c.unsure), [false])
 })
 
 test('affinity is the shared share of cities', () => {

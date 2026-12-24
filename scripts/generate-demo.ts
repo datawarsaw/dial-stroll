@@ -52,6 +52,7 @@ Mumbai,India,72.83,19.06,3,2|New Delhi,India,77.22,28.59,3,0|Bengaluru,India,77.
     return { city, country, lng: +lng, lat: +lat, size: +size, kind: +kind }
   })
 
+const STREETS = ['Tourbillon Street', 'Balance Wheel Lane', 'Escapement Row', 'Moonphase Arcade', 'Mainspring Avenue', 'Repeater Square', 'Guilloche Street', 'Barrel Bridge', 'Regulator Place', 'Crown Passage', 'Jewel Court', 'Chronograph Mile']
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-')
 const round = (n: number) => Math.round(n * 1e5) / 1e5
 const current: Place[] = []
@@ -62,25 +63,30 @@ for (const c of CITIES) {
   const districts = Array.from({ length: Math.max(1, c.size - 1) }, () => {
     const angle = random() * 2 * Math.PI
     const km = random() * c.size * 0.8
-    return [c.lng + (Math.sin(angle) * km) / (111 * Math.cos((c.lat * Math.PI) / 180)), c.lat + (Math.cos(angle) * km) / 111]
+    const heading = random() * Math.PI
+    const name = STREETS[Math.floor(random() * STREETS.length)]
+    return [name, heading, c.lng + (Math.sin(angle) * km) / (111 * Math.cos((c.lat * Math.PI) / 180)), c.lat + (Math.cos(angle) * km) / 111] as [string, number, number, number]
   })
-  const mall = districts[0].map(round) as [number, number]
+  const mall = [round(districts[0][2]), round(districts[0][3])] as [number, number]
   BRANDS.forEach(([brand, reach, taste]) => {
     // Large cities attract nearly everyone, which is what real store networks look like too.
     const chance = Math.min(0.97, reach * (0.35 + 0.65 * taste[c.kind]) * [0, 0.07, 0.22, 0.52, 0.9, 1.15][c.size])
     if (random() > chance) return
     const count = 1 + Math.floor(random() * c.size * reach * 1.25)
     for (let n = 0; n < count; n += 1) {
-      const d = districts[Math.floor(random() * districts.length)]
+      // Most shops choose the main street, the first one.
+      const d = districts[Math.floor(random() ** 2.2 * districts.length)]
+      const [along, across] = [(random() - 0.5) * 0.5, (random() - 0.5) * 0.05]
+      const shift = (km: number) => km / 111
       // One brand publishes no coordinates, as happens in real data.
       const precision: Precision = brand === 'Haldric' && random() < 0.6 ? 'city' : random() < 0.12 ? 'venue' : 'address'
       const at: [number, number] = precision === 'city' ? [c.lng, c.lat]
         : precision === 'venue' ? mall
-          : [round(d[0] + (random() - 0.5) * 0.009), round(d[1] + (random() - 0.5) * 0.006)]
+          : [round(d[2] + shift(along * Math.cos(d[1]) - across * Math.sin(d[1])) / Math.cos((c.lat * Math.PI) / 180)), round(d[3] + shift(along * Math.sin(d[1]) + across * Math.cos(d[1])))]
       const place: Place = {
         id: `${slug(brand)}-${slug(c.city)}-${n + 1}`, brand,
         name: `${brand} ${c.city}${count > 1 ? ` ${n + 1}` : ''}`,
-        country: c.country, city: c.city, address: '', precision, source: 'synthetic', capturedAt: '2026-12-01', at,
+        country: c.country, city: c.city, address: precision === 'city' ? '' : `${1 + Math.floor(random() * 90)} ${precision === 'venue' ? districts[0][0] : d[0]}`, precision, source: 'synthetic', capturedAt: '2026-12-01', at,
       }
       const fate = random()
       // Fashion-minded brands grow in the demo and sport-minded ones shrink.

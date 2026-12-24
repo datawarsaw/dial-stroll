@@ -4,11 +4,19 @@
 
 A place without a city gets the town that follows the postcode in its address, when there is one. A place without coordinates is put in the middle of its city, marked as city level, and never enters a distance count.
 
-**Overlap** of two brands is the number of cities both are in, divided by the number either is in (Jaccard index).
+**Street.** Places no more than 150 m from the next one form a chain. A chain with at least three brands is a street. A mall or two joined streets can therefore count as one. City-level points are left out, because they have no real position. The name is the most common street in the addresses. Streets are built from all places in the file, so a filter never changes them. The app opens on streets when there are at least 10 and they hold over 35% of all places, and on cities otherwise.
 
-**White space** lists the cities without your brand, those with the most competing brands first and then those with the most places. When a country is chosen, only that country is used.
+On a private list of 2,798 watch shops of 15 brands this finds 282 streets, half of them no longer than 140 m. The count stays between 265 and 291 for any limit from 120 to 250 m.
 
-**The test beside it** takes every pair of a city with your brand and a city without it, both with at least one competitor. The figure is the share of pairs in which the city with your brand has more competing brands, with ties counted as half (AUC). 50% is a coin toss. It needs 8 cities on each side. Your own brand is never part of the count.
+**The walk** starts from the nearest-neighbour order and is improved by reversing sections (2-opt). Its length is in straight lines, so the real walk is longer. It does not know about rivers, crossings or opening hours.
+
+**Overlap** of two brands is the number of streets or cities both are in, divided by the number either is in (Jaccard index).
+
+**White space** lists the streets or cities without your brand, those with the most competing brands first and then those with the most places. When a country is chosen, only that country is used.
+
+A street gap is marked when the file puts your brand somewhere in that city without an exact position. It may well be on that street.
+
+**The test beside it** takes every pair of a city with your brand and a city without it, both with at least one competitor. The figure is the share of pairs in which the city with your brand has more competing brands, with ties counted as half (AUC). 50% is a coin toss. It needs 8 cities on each side. Your own brand is never part of the count. For streets, only those with three *other* brands take part, because a street that exists thanks to your brand would skew the figure.
 
 What it does not show: presence follows city size, wealth and tourism. A high figure means the brand goes where similar brands go. It does not mean a new store there would do well. Cities with no store of any brand are not in the data at all.
 

@@ -3,10 +3,12 @@ import { closestBrand, orderBySimilarity, similarity, type Affinity } from '../c
 import type { City } from '../core/cities.ts'
 import { monogram } from '../core/dial.ts'
 import { count, percent } from '../ui/format.ts'
+import { WORDS, type Unit } from '../ui/units.ts'
 
 interface Props {
   affinity: Affinity
   focus: string
+  unit: Unit
   pair: [string, string] | null
   cities: City[]
   onPair: (pair: [string, string]) => void
@@ -16,7 +18,7 @@ interface Props {
 /** More rows than this cannot be read or tapped, so the widest networks are shown. */
 const SHOWN = 24
 
-export function OverlapView({ affinity: all, focus, pair, cities, onPair, onCity }: Props) {
+export function OverlapView({ affinity: all, focus, unit, pair, cities, onPair, onCity }: Props) {
   // One tab stop for the whole matrix. Arrow keys move inside it.
   const [cell, setCell] = useState<[number, number]>([0, 1])
   const move = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -41,6 +43,7 @@ export function OverlapView({ affinity: all, focus, pair, cities, onPair, onCity
   const f = Math.max(0, brands.indexOf(focus))
   const order = orderBySimilarity(affinity, f)
   const max = Math.max(0.01, ...order.flatMap((a) => order.filter((b) => b !== a).map((b) => similarity(affinity, a, b))))
+  const [one, many] = WORDS[unit]
   const [a, b] = pair ?? [focus, nearest ?? focus]
   const shared = cities.filter((c) => c.counts.has(a) && c.counts.has(b))
   const onlyA = cities.filter((c) => c.counts.has(a) && !c.counts.has(b)).length
@@ -49,8 +52,8 @@ export function OverlapView({ affinity: all, focus, pair, cities, onPair, onCity
   return (
     <>
       <p className="lead">{focus} overlaps most with {nearest}</p>
-      <p className="note">Each square is the number of cities two brands share, divided by the cities either is in. Darker means they turn up together more. Pick a square to see those cities.{total > SHOWN && ` The ${SHOWN} brands in the most cities are shown, out of ${total}.`}</p>
-      <div className="matrix" role="grid" onKeyDown={move} aria-label="Shared cities by pair of brands" style={{ gridTemplateColumns: `minmax(4.5rem,auto) repeat(${order.length}, minmax(24px, 1fr))` }}>
+      <p className="note">Each square is the number of {many} two brands share, divided by the {many} either is in. Darker means they turn up together more. Pick a square to see those {many}.{total > SHOWN && ` The ${SHOWN} brands in the most ${many} are shown, out of ${total}.`}</p>
+      <div className="matrix" role="grid" onKeyDown={move} aria-label={`Shared ${many} by pair of brands`} style={{ gridTemplateColumns: `minmax(4.5rem,auto) repeat(${order.length}, minmax(24px, 1fr))` }}>
         <div role="row">
           <span role="columnheader" className="corner">Brand</span>
           {order.map((c) => <span role="columnheader" key={c} title={brands[c]} aria-label={brands[c]} className={c === f ? 'focus' : ''}>{monogram(brands[c])}</span>)}
@@ -61,7 +64,7 @@ export function OverlapView({ affinity: all, focus, pair, cities, onPair, onCity
             {order.map((c, column) => {
               const value = similarity(affinity, r, c)
               const active = (brands[r] === a && brands[c] === b) || (brands[r] === b && brands[c] === a)
-              const text = `${brands[r]} and ${brands[c]}: ${percent(value)}, ${count(affinity.shared[r][c], 'shared city', 'shared cities')}`
+              const text = `${brands[r]} and ${brands[c]}: ${percent(value)}, ${count(affinity.shared[r][c], `shared ${one}`, `shared ${many}`)}`
               return r === c ? <span role="gridcell" key={c} className="self" /> : (
                 <span role="gridcell" key={c}>
                   <button title={text} aria-label={text} aria-pressed={active} data-cell={`${row},${column}`}
@@ -81,7 +84,7 @@ export function OverlapView({ affinity: all, focus, pair, cities, onPair, onCity
           <div><dt>Only {b}</dt><dd>{onlyB}</dd></div>
         </dl>
         <ul className="chips">
-          {shared.slice(0, 24).map((c) => <li key={c.key}><button onClick={() => onCity(c)}>{c.label}</button></li>)}
+          {shared.slice(0, 24).map((c) => <li key={c.key}><button onClick={() => onCity(c)}>{c.town && c.town !== c.label ? `${c.label}, ${c.town}` : c.label}</button></li>)}
         </ul>
         {shared.length > 24 && <p className="note">And {shared.length - 24} more on the map.</p>}
       </section>

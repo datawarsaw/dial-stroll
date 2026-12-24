@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { AttributionControl, Map as MapLibre, NavigationControl, setWorkerUrl, type GeoJSONSource, type StyleSpecification } from 'maplibre-gl'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
-import type { Feature, FeatureCollection, Point, Polygon } from 'geojson'
+import type { Feature, FeatureCollection, LineString, Point, Polygon } from 'geojson'
 import { monogram } from '../core/dial.ts'
 import type { LngLat, Place } from '../core/types.ts'
 import { plainStyle, streetStyle, type Basemap } from './basemap.ts'
@@ -19,7 +19,7 @@ export interface AtlasMapProps {
   dialSize: number
   focus: string
   marks: Mark[]
-  areas: Feature<Polygon>[]
+  areas: Feature<Polygon | LineString>[]
   labels: Array<{ label: string; at: LngLat; rank: number }>
   basemap: Basemap
   /** A new object moves the camera once. */
@@ -169,7 +169,7 @@ function addLayers(map: MapLibre, { dialSize, slots, focus }: AtlasMapProps): vo
     clusterProperties: Object.fromEntries(positions.map((i) => [`s${i}`, ['max', ['case', ['==', ['get', 'slot'], i], 1, 0]]])),
   })
   map.addLayer({
-    id: 'area-fill', type: 'fill', source: 'areas',
+    id: 'area-fill', type: 'fill', source: 'areas', filter: ['==', ['geometry-type'], 'Polygon'],
     paint: {
       'fill-color': ['case', ['==', ['get', 'kind'], 'cell'],
         ['interpolate', ['linear'], ['get', 'level'], 0, '#c6d1ee', 0.5, '#6f86d3', 1, '#1f369b'], '#2743b5'],
@@ -178,7 +178,7 @@ function addLayers(map: MapLibre, { dialSize, slots, focus }: AtlasMapProps): vo
   })
   map.addLayer({
     id: 'area-line', type: 'line', source: 'areas',
-    paint: { 'line-color': ['case', ['==', ['get', 'kind'], 'cell'], '#fff', '#2743b5'], 'line-width': ['case', ['==', ['get', 'kind'], 'cell'], 0.6, 2] },
+    paint: { 'line-color': ['match', ['get', 'kind'], 'cell', '#fff', 'walk', '#16244d', '#2743b5'], 'line-width': ['match', ['get', 'kind'], 'cell', 0.6, 'walk', 3.5, 2] },
   })
   // City names come from the dataset. The street map brings its own, so only the plain one needs them.
   if (map.getSource('land')) {

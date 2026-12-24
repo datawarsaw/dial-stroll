@@ -35,8 +35,25 @@ test.beforeEach(async ({ page }) => {
 test.afterEach(() => { expect(problems).toEqual([]) })
 
 test('opens without contacting anyone', async ({ page }) => {
+  await expect(page.getByTestId('shown')).toHaveText(/^[1-9]\d* places, [1-9]\d* streets$/)
+  await page.getByRole('button', { name: 'Cities', exact: true }).click()
   await expect(page.getByTestId('shown')).toHaveText(/^[1-9]\d* places in 1\d\d cities$/)
   expect(outside).toEqual([])
+})
+
+test('a street opens with its walk, and the walk can be saved', async ({ page }) => {
+  await page.locator('ul.rows > li > button').first().click()
+  await settle(page)
+  await expect(page.locator('.why')).toContainText('A round past all of them')
+  await expect.poll(() => page.evaluate(() => window.atlasMap.queryRenderedFeatures({ layers: ['area-line'] }).length)).toBeGreaterThan(0)
+  const saved = page.waitForEvent('download')
+  await page.getByRole('button', { name: /Save this walk/ }).click()
+  expect((await saved).suggestedFilename()).toMatch(/\.gpx$/)
+  // The same lens in the other views.
+  await page.getByRole('button', { name: 'White space' }).click()
+  await expect(page.getByTestId('gaps')).toContainText(/streets? without/)
+  await page.getByRole('button', { name: 'Cities', exact: true }).click()
+  await expect(page.getByTestId('gaps')).toContainText(/cit(y|ies) without/)
 })
 
 test('a brand filter changes list and map together', async ({ page }) => {
@@ -100,7 +117,7 @@ test('a site is placed on the map and the radius changes the count', async ({ pa
 
 test('keyboard alone: a place, a pair of brands and a new site', async ({ page }) => {
   await page.locator('ul.rows > li > button').first().press('Enter')
-  await page.locator('ul.places button').first().press('Enter')
+  await page.locator('.places button').first().press('Enter')
   await expect(page.getByTestId('sheet')).toContainText('Position')
   await page.getByRole('button', { name: 'Overlap' }).press('Enter')
   const matrix = page.getByRole('grid')

@@ -5,6 +5,7 @@ import { buildCities, fold, type City } from './core/cities.ts'
 import { assignPositions } from './core/dial.ts'
 import { bounds, centre, circleRing } from './core/geo.ts'
 import { importTable, readTable, tableMapping } from './core/importer.ts'
+import { buildStreets, STREET_BRANDS, walk } from './core/streets.ts'
 import { reportSite } from './core/scenario.ts'
 import type { Dataset, LngLat, Place } from './core/types.ts'
 import { findWhitespace, testRanking, type Candidate } from './core/whitespace.ts'
@@ -15,6 +16,7 @@ import { dialId, pinId } from './map/icons.ts'
 import { alignSpelling, type Renames } from './core/brands.ts'
 import { DataDialog } from './ui/DataDialog.tsx'
 import { count } from './ui/format.ts'
+import { WORDS, type Unit } from './ui/units.ts'
 import { PlaceSheet } from './ui/PlaceSheet.tsx'
 import { ChangesView } from './views/ChangesView.tsx'
 import { OverlapView } from './views/OverlapView.tsx'
@@ -73,10 +75,15 @@ function Workspace({ current, earlier, renames, onRename, onLoad, onDemo }: Work
   const brands = useMemo(() => [...totals.keys()].sort((a, b) => a.localeCompare(b)), [totals])
   const countries = useMemo(() => [...new Set(current.places.map((p) => p.country).filter(Boolean))].sort((a, b) => a.localeCompare(b)), [current])
   const allCities = useMemo(() => buildCities(current.places), [current])
+  const allStreets = useMemo(() => buildStreets(current.places), [current])
 
   const [view, setView] = useState<View>(() => VIEWS.find(([id]) => id === fromAddress.get('view'))?.[0] ?? 'explore')
   const [focus, setFocus] = useState(() => brands.find((b) => b === fromAddress.get('brand')) ?? brands[0] ?? '')
   const dial = useMemo(() => assignPositions(totals, focus), [totals, focus])
+  // Streets are the better lens when brands seek each other's company, as luxury brands do.
+  const [unit, setUnit] = useState<Unit>(() =>
+    allStreets.length >= 10 && allStreets.reduce((sum, s) => sum + s.places.length, 0) > current.places.length * 0.35 ? 'streets' : 'cities')
+  const [openArea, setOpenArea] = useState<string | null>(null)
   const [query, setQuery] = useState('')
   const [country, setCountry] = useState<string | null>(null)
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set())
@@ -113,18 +120,26 @@ function Workspace({ current, earlier, renames, onRename, onLoad, onDemo }: Work
     (!country || p.country === country)
     && (!needle || fold(`${p.name} ${p.city} ${p.country} ${p.brand}`).includes(needle))), [current, country, needle])
   const shown = useMemo(() => (selected.size ? scoped.filter((p) => selected.has(p.brand)) : scoped), [scoped, selected])
-  const shownCities = useMemo(() => buildCities(shown), [shown])
+  // A street is defined by everyone on it, so a filter picks among streets and never redraws them.
+  const shownAreas = useMemo(() => {
+    if (unit === 'cities') return buildCities(shown)
+    const ids = new Set(shown.map((p) => p.id))
+    return allStreets.filter((s) => s.places.some((p) => ids.has(p.id)))
+  }, [unit, shown, allStreets])
   const brandRows = useMemo(() => {
     const found = new Map<string, number>()
     for (const { brand } of scoped) found.set(brand, (found.get(brand) ?? 0) + 1)
     return brands.map((brand) => ({ brand, total: found.get(brand) ?? 0 })).sort((a, b) => b.total - a.total || a.brand.localeCompare(b.brand))
   }, [scoped, brands])
 
-  const inCountry = useMemo(() => (country ? allCities.filter((c) => c.country === country) : allCities), [allCities, country])
+  const inCountry = useMemo(() => {
+    const all = unit === 'streets' ? allStreets : allCities
+    return country ? all.filter((c) => c.country === country) : all
+  }, [unit, allStreets, allCities, country])
   // With a country chosen, the ranking and its test use that country alone: a chain that never
   // left home would otherwise look predictable just because other countries are in the file.
-  const candidates = useMemo(() => findWhitespace(inCountry, focus, minBrands), [inCountry, focus, minBrands])
-  const tested = useMemo(() => testRanking(inCountry, focus), [inCountry, focus])
+  const candidates = useMemo(() => findWhitespace(inCountry, focus, minBrands, current.places), [inCountry, focus, minBrands, current])
+  const tested = useMemo(() => testRanking(inCountry, focus, unit === 'streets' ? STREET_BRANDS : 1), [inCountry, focus, unit])
   const cityless = useMemo(() => current.places.filter((p) => p.brand === focus && !p.city).length, [current, focus])
   const affinity = useMemo(() => buildAffinity(inCountry, brands), [inCountry, brands])
   const reports = useMemo(() => sites.map((s) => ({ ...s, report: reportSite(s.at, radius, focus, current.places, allCities) })), [sites, radius, focus, current, allCities])
@@ -169,13 +184,19 @@ function Workspace({ current, earlier, renames, onRename, onLoad, onDemo }: Work
   const resolution = resolutionForZoom(zoom)
   const areas = useMemo(() => {
     if (view === 'explore' && density) return densityCells(shown, resolution)
+    if (view === 'explore' && unit === 'streets') {
+      const street = allStreets.find((s) => s.key === openArea)
+      return street ? [{
+        type: 'Feature' as const, properties: { kind: 'walk' }, geometry: { type: 'LineString' as const, coordinates: walk(street.places).order.map((p) => p.at) },
+      }] : NONE
+    }
     if (view === 'site') {
       return sites.filter((s) => s.id === activeSite).map((s) => ({
         type: 'Feature' as const, properties: { kind: 'radius' }, geometry: { type: 'Polygon' as const, coordinates: [circleRing(s.at, radius)] },
       }))
     }
     return NONE
-  }, [view, density, shown, resolution, sites, activeSite, radius])
+  }, [view, density, shown, resolution, sites, activeSite, radius, unit, allStreets, openArea])
 
   const mapPlaces = useMemo(() => {
     if (view === 'explore') return density ? NONE : shown
@@ -188,12 +209,12 @@ function Workspace({ current, earlier, renames, onRename, onLoad, onDemo }: Work
     const box = bounds(places.map((p) => p.at))
     if (box) setCamera({ box, maxZoom })
   }
-  const showCity = (city: City) => { setSheet([]); goTo(city.places) }
+  const showCity = (city: City) => { setSheet([]); goTo(city.places, city.town === undefined ? 12 : 16.5) }
   const showPlace = (place: Place) => { setSheet([place]); setCamera({ at: place.at, zoom: Math.max(zoom, 13) }) }
   const showGap = (c: Candidate) => {
     const next = openGap === c.city.key ? null : c.city.key
     setOpenGap(next)
-    if (next) setCamera({ at: c.city.at, zoom: Math.max(zoom, 5) })
+    if (next) setCamera({ at: c.city.at, zoom: Math.max(zoom, c.city.town === undefined ? 5 : 14) })
   }
   const addSite = (at: LngLat, label?: string) => {
     const id = Math.max(0, ...sites.map((s) => s.id)) + 1
@@ -212,7 +233,7 @@ function Workspace({ current, earlier, renames, onRename, onLoad, onDemo }: Work
     const [kind, ...rest] = ref.split(':')
     const key = rest.join(':')
     if (kind === 'gap') { const c = candidates.find((x) => x.city.key === key); if (c) showGap(c) }
-    if (kind === 'city') { const c = allCities.find((x) => x.key === key); if (c) showCity(c) }
+    if (kind === 'city') { const c = inCountry.find((x) => x.key === key); if (c) showCity(c) }
     if (kind === 'site') setActiveSite(Number(key))
     if (kind === 'change') { const c = changes?.changes.find((x) => `${x.kind}:${x.place.id}` === key); if (c) setSheet([c.place]) }
   }
@@ -253,16 +274,23 @@ function Workspace({ current, earlier, renames, onRename, onLoad, onDemo }: Work
             )}
           </div>
         )}
+        {(view === 'explore' || view === 'gaps' || view === 'overlap') && allStreets.length > 0 && (
+          <div className="segmented" role="group" aria-label="Count by">
+            {(['streets', 'cities'] as const).map((u) => (
+              <button key={u} aria-pressed={unit === u} onClick={() => { setUnit(u); setOpenArea(null); setOpenGap(null); setPair(null) }}>{WORDS[u][1][0].toUpperCase() + WORDS[u][1].slice(1)}</button>
+            ))}
+          </div>
+        )}
         {view === 'explore' && (
-          <ExploreView shown={shown} brands={brandRows} plan={dial} selected={selected} focus={focus} cities={shownCities} density={density}
-            onDensity={setDensity} onCity={showCity} onPlace={showPlace} onClear={() => setSelected(new Set())}
+          <ExploreView shown={shown} brands={brandRows} plan={dial} selected={selected} focus={focus} unit={unit} areas={shownAreas} open={openArea}
+            onOpen={(area) => { setOpenArea(area?.key ?? null); if (area) showCity(area) }} onPlace={showPlace} onClear={() => setSelected(new Set())}
             onToggle={(brand) => { const next = new Set(selected); if (!next.delete(brand)) next.add(brand); setSelected(next); setSheet([]) }} />
         )}
         {view === 'gaps' && (
-          <WhitespaceView focus={focus} brands={brands} plan={dial} candidates={candidates} test={tested} minBrands={minBrands} cityless={cityless} total={totals.get(focus) ?? 0} selected={openGap}
+          <WhitespaceView focus={focus} unit={unit} brands={brands} plan={dial} candidates={candidates} test={tested} minBrands={minBrands} cityless={cityless} total={totals.get(focus) ?? 0} selected={openGap}
             onMinBrands={setMinBrands} onSelect={showGap} onTry={trySite} />
         )}
-        {view === 'overlap' && <OverlapView affinity={affinity} focus={focus} pair={activePair} cities={inCountry} onPair={setPair} onCity={showCity} />}
+        {view === 'overlap' && <OverlapView affinity={affinity} focus={focus} unit={unit} pair={activePair} cities={inCountry} onPair={setPair} onCity={showCity} />}
         {view === 'site' && (
           <ScenarioView focus={focus} sites={reports} active={activeSite} radius={radius} placing={placing} onRadius={setRadius}
             onPlace={() => setPlacing(!placing)}
@@ -280,6 +308,7 @@ function Workspace({ current, earlier, renames, onRename, onLoad, onDemo }: Work
           {(view === 'explore' && !density) || view === 'gaps' || view === 'overlap' ? (
             <p><span className="wide">Each brand has its own place on the ring.</span> <span><i className="key here" /> listed</span> <span><i className="key gone" /> not listed</span> <span><i className="key focus" /> {focus}</span>{view === 'gaps' && <> <span><i className="key own" /> {focus} is here</span></>}</p>
           ) : view === 'changes' && changes ? <p><span><i className="symbol opened">+</i> added</span> <span><i className="symbol closed">×</i> removed</span> <span><i className="symbol moved">→</i> moved</span></p> : null}
+          {view === 'explore' && <label><input type="checkbox" name="density" checked={density} onChange={(e) => setDensity(e.target.checked)} /> Density <small>places per area, not people or sales</small></label>}
           <label><input type="checkbox" name="streets" checked={basemap === 'streets'} onChange={(e) => { setNotice(''); setBasemap(e.target.checked ? 'streets' : 'plain') }} /> Street map <small>loads from openfreemap.org</small></label>
           {notice && <p className="warn" role="alert">{notice}</p>}
         </div>

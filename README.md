@@ -1,6 +1,8 @@
 # Watch Atlas Open
 
-A map for comparing the store networks of competing brands. Give it a GeoJSON or CSV file and it shows where everyone is, where your brand is missing, who you usually share a city with, and what surrounds a new site.
+An atlas of the streets where luxury watches are sold. Give it a file of boutiques and dealers and it finds the watch streets by itself, shows which brands stand on each one and which are missing, and gives you the walk past all of them.
+
+Watch brands seek each other's company, so the street says more than the city. The same views also work city by city.
 
 It runs in the browser. There is no server, no account and no key, and your file is never uploaded.
 
@@ -23,15 +25,15 @@ Open the address it prints. The demo data is fictional: the brands are invented 
 
 | View | Question |
 | --- | --- |
-| Explore | Where is everyone? Filter by brand, country or text. Switch between places and H3 density. |
-| White space | Which cities have your competitors but not you, and does that say anything about your brand? |
-| Overlap | Which brands turn up in the same cities? |
+| Explore | Which streets hold the most brands, and who is missing? Open one for its shops in walking order, and save the walk as GPX for a phone. |
+| White space | Which streets or cities have your competitors but not you, and does that say anything about your brand? |
+| Overlap | Which brands are neighbours? |
 | New site | What stands within a radius of a point, and which of your current cities is it like? |
 | Changes | What was added, removed or moved between two snapshots? |
 
 **The ring.** Each brand keeps one fixed position on a ring, like an hour on a watch. Blue means listed, a thin grey line means not listed, and red is your brand. You can see who is missing without learning a colour per brand. Past 24 brands, the smallest share the last position, and yours always has its own.
 
-**The ranking tests itself.** White space puts cities with the most competitors first, then checks how well that order fits your brand: for some chains it says a lot, for others almost nothing. [How it works](docs/method.md), and why there is no smarter score.
+**The ranking tests itself.** White space puts streets or cities with the most competitors first, then checks how well that order fits your brand: for some chains it says a lot, for others almost nothing. [How it works](docs/method.md), and why there is no smarter score.
 
 ## Your data
 
@@ -43,9 +45,9 @@ Open the dataset name at the top right. Column names are recognised in English a
 | `brand` | yes | |
 | `lng`, `lat` | yes for CSV | WGS 84 degrees. GeoJSON uses `Point` geometry, longitude first. |
 | `city`, `country` | recommended | Without a city, a place is on the map but not in city analysis. |
-| `address` | no | If there is no city, the town after the postcode is used. |
+| `address` | recommended | Gives a street its name. If there is no city, the town after the postcode is used. |
 | `name` | no | |
-| `precision` | no | `address`, `street`, `venue` or `city`. City-level points are drawn hollow and are never counted in a radius. |
+| `precision` | no | `address`, `street`, `venue` or `city`. City-level points are drawn hollow and are never counted in a radius or a street. |
 | `source` | no | Where the record came from. |
 | `capturedAt` | no | Date of the snapshot. |
 

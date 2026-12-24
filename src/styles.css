@@ -67,7 +67,9 @@ input[type=search], .filters select, .line select, .mapping select { border: 1px
 .rows > li > button:hover { background: var(--wash); }
 .rows span { flex: 1; min-inline-size: 0; display: flex; flex-direction: column; line-height: 1.25; }
 .rows b { font-size: 1.125rem; }
-.places { padding: 0 .3rem .7rem 3.8rem; }
+.places { inline-size: 100%; }
+ol.places { list-style: decimal; padding-inline-start: 1.4rem; }
+.rows em { font-style: normal; color: var(--focus); display: block; }
 .places .focus { color: var(--focus); }
 .compact > li > button { min-block-size: 2.6rem; }
 .why { padding: .2rem .3rem .9rem 3.8rem; display: grid; gap: .6rem; justify-items: start; font-size: .875rem; }
