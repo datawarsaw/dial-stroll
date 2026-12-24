@@ -156,10 +156,11 @@ export function DataDialog({ current, earlier, renames, onRename, onLoad, onBund
       )}
 
       <footer>
-        <span className="note">No data yet? <a href="https://www.alltheplaces.xyz/" target="_blank" rel="noreferrer noopener">All the Places</a> publishes store lists of many brands under CC0. Its GeoJSON files open here as they are.</span>
+        <span className="note">No data yet? <a href="https://www.alltheplaces.xyz/" target="_blank" rel="noreferrer noopener">All the Places</a> publishes store lists of many brands under CC0. Its GeoJSON files open here, and rows that cannot be used are named.</span>
         <button className="link" onClick={() => download('template.csv', TEMPLATE, 'text/csv')}>Get a CSV template</button>
         <button className="link" onClick={() => download('places.geojson', toGeoJson(current.places), 'application/geo+json')}>Save open data as GeoJSON</button>
-        {import.meta.env.PROD && <a href="./third-party-licences.txt" target="_blank" rel="noreferrer">Licences</a>}
+        {import.meta.env.PROD && <a href="./third-party-licences.txt" target="_blank" rel="noreferrer">Licences of the parts</a>}
+        {import.meta.env.PROD && <a href="./NOTICE.txt" target="_blank" rel="noreferrer">Credits and notice</a>}
         {current.bundled !== 'open' && <button className="link" onClick={() => onBundled('open')}>Go back to the open watch data</button>}
         {current.bundled !== 'example' && <button className="link" onClick={() => onBundled('example')}>Open the invented example with two dates</button>}
       </footer>

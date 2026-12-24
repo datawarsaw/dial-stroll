@@ -51,7 +51,7 @@ export function OverlapView({ affinity: all, focus, unit, pair, cities, onPair, 
   if (brands.length < 2) return <p className="note">This view compares brands. The dataset has only one.</p>
   return (
     <>
-      <p className="lead">{focus} overlaps most with {nearest}</p>
+      <p className="lead">{nearest ? `${focus} overlaps most with ${nearest}` : `${focus} shares no ${one} with another brand here`}</p>
       <p className="note">Each square is the number of {many} two brands share, divided by the {many} either is in. Darker means they turn up together more. Pick a square to see those {many}.{total > SHOWN && ` The ${SHOWN} brands in the most ${many} are shown, out of ${total}.`}</p>
       <div className="matrix" role="grid" onKeyDown={move} aria-label={`Shared ${many} by pair of brands`} style={{ gridTemplateColumns: `minmax(4.5rem,auto) repeat(${order.length}, minmax(24px, 1fr))` }}>
         <div role="row">

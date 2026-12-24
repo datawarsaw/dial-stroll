@@ -1,7 +1,7 @@
 import type { Place } from '../core/types.ts'
 import { count, webAddress } from './format.ts'
 
-const PRECISION = { address: 'Exact address', street: 'Street', venue: 'Building or mall', city: 'City only, the point is approximate' }
+const PRECISION = { address: 'Address level', street: 'Street', venue: 'Building or mall', city: 'City only, the point is approximate' }
 
 interface Props { places: Place[]; focus: string; onClose: () => void; onPick: (place: Place) => void }
 

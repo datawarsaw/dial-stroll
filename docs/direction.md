@@ -20,8 +20,8 @@ We found nothing that measures and compares watch streets across the world. That
 
 - *The street is the unit.* Found from the shops themselves, named from their addresses, comparable from one country to the next.
 - *The ring.* Who is on a street and who is missing, read at a glance like a dial.
-- *A walk to take along.* Every street gives its shops in walking order as a GPX file.
-- *It checks itself.* The ranking of gaps reports how well it fits the brand.
+- *A walk to take along.* Every street gives its shops in a suggested order as a GPX file.
+- *It shows its limits.* The ranking of gaps reports how well it fits the brand.
 - *Yours.* No account, no server, no key. It works with your own list, which never leaves the computer.
 
 ## Steps

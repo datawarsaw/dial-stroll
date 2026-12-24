@@ -27,7 +27,7 @@ interface Props {
 
 /** Says in words what the test shows, without rounding a weak result up. */
 export function verdict(auc: number, focus: string, many: string): string {
-  if (auc < 0.45) return `No. ${focus} tends to be where competitors are few, so read this list from the bottom.`
+  if (auc < 0.45) return `No. ${focus} tends to be where competitors are few, so many competitors is not a sign of a gap.`
   if (auc < 0.6) return `Hardly. ${focus} does not follow its competitors, so this is a list and not advice.`
   if (auc < 0.75) return `Somewhat. ${focus} leans towards ${many} with many competitors, with plenty of exceptions.`
   return `Yes. ${focus} is mostly where its competitors are, so a gap high on this list is unusual.`
@@ -59,11 +59,11 @@ export function WhitespaceView({ focus, unit, brands, plan, candidates, test, mi
         <h2>Does this order mean anything?</h2>
         {test ? (
           <>
-            <p>{verdict(test.auc, focus, many)}</p>
-            <p className="note">
+            <p>{test.allTied ? `No. All ${many} compared have the same number of competing brands, so the order cannot tell them apart.` : verdict(test.auc, focus, many)}</p>
+            {!test.allTied && <p className="note">
               Take one of the {test.present} {many} with {focus} and one of the {test.absent} without it. The one with {focus} has
               more competing brands <b>{percent(test.auc)}</b> of the time, counting ties as half. A coin toss would give 50%.
-            </p>
+            </p>}
           </>
         ) : <p>Too little data to tell. {focus} needs to be present in at least {MIN_TEST_CITIES} {many} and absent from as many.</p>}
       </section>

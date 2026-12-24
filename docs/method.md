@@ -8,7 +8,7 @@ A place without a city gets the town that follows the postcode in its address, w
 
 On a private list of 2,798 watch shops of 15 brands this finds 282 streets, half of them no longer than 140 m. The count stays between 265 and 291 for any limit from 120 to 250 m.
 
-**The walk** starts from the nearest-neighbour order and is improved by reversing sections (2-opt). Its length is in straight lines, so the real walk is longer. It does not know about rivers, crossings or opening hours.
+**The walk** starts from the nearest-neighbour order and is improved by reversing sections (2-opt). Its length is in straight lines, so it is a suggested order of stops and not a route. Some legs may need a detour or may not be walkable. It knows nothing about rivers, crossings, floors or opening hours.
 
 **Overlap** of two brands is the number of streets or cities both are in, divided by the number either is in (Jaccard index).
 
@@ -16,7 +16,7 @@ On a private list of 2,798 watch shops of 15 brands this finds 282 streets, half
 
 A street gap is marked when the file puts your brand somewhere in that city without an exact position. It may well be on that street.
 
-**The test beside it** takes every pair of a city with your brand and a city without it, both with at least one competitor. The figure is the share of pairs in which the city with your brand has more competing brands, with ties counted as half (AUC). 50% is a coin toss. It needs 8 cities on each side. Your own brand is never part of the count. For streets, only those with three *other* brands take part, because a street that exists thanks to your brand would skew the figure.
+**The test beside it** takes every pair of a city with your brand and a city without it, both with at least one competitor. The figure is the share of pairs in which the city with your brand has more competing brands, with ties counted as half (AUC). 50% is a coin toss. It needs 8 cities on each side. Your own brand is never part of the count. When every pair ties, the app says that the order means nothing. This always happens for streets with only four brands in the data. For streets, only those with three *other* brands take part, because a street that exists thanks to your brand would skew the figure.
 
 What it does not show: presence follows city size, wealth and tourism. A high figure means the brand goes where similar brands go. It does not mean a new store there would do well. Cities with no store of any brand are not in the data at all.
 
@@ -29,7 +29,7 @@ The first version weighted each brand by how often it appears beside yours. The 
 | Watch shops, 15 brands, 526 cities, worldwide | 0.878 | 0.888 | 0.893 |
 | Grocery chains, 9 brands, 3,079 cities in Poland | 0.781 | 0.799 | not tested |
 
-Both gains are real and small, so the score was dropped. Population alone reached 0.638 on the watch data. Every figure is out of sample, with both cities of a pair hidden while weights were learned. The watch data is private. The grocery data is from All the Places, run 2026-12-12. Population: GeoNames (CC BY 4.0). Income: World Bank (CC BY 4.0).
+Both gains were seen in these tests and fell below the threshold, so the score was dropped. Population alone reached 0.638 on the watch data. Every figure is out of sample, with both cities of a pair hidden while weights were learned. The watch data is private. The grocery data is from All the Places, run 2026-12-12. Population: GeoNames (CC BY 4.0). Income: World Bank (CC BY 4.0).
 
 **New site** uses great-circle distance on a sphere of 6,371.0088 km. City-level points are counted apart. Likeness to a current city is the Jaccard index of the two sets of competing brands.
 

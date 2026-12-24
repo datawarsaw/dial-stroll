@@ -11,7 +11,7 @@ export function ChangesView({ report, focus, onPlace, onAdd, onExample }: Props)
     return (
       <>
         <p className="lead">Compare two dates</p>
-        <p className="note">Add an earlier snapshot of the same places to see what opened, closed or moved. Places are matched by ID.</p>
+        <p className="note">Add an earlier snapshot of the same places to see which records were added, removed or moved. Places are matched by ID.</p>
         <button className="button" onClick={onAdd}>Add an earlier snapshot</button>
         {onExample && <p><button className="link" onClick={onExample}>See it with an invented example</button></p>}
       </>
@@ -27,7 +27,7 @@ export function ChangesView({ report, focus, onPlace, onAdd, onExample }: Props)
       <p className="note">The difference between two snapshots. A place can drop out of a file without closing, so check before you call it a closure.</p>
       {report.matched < 0.5 && <p className="warn">Only {percent(report.matched)} of the earlier places appear in the later file. These may be two different sets of places.</p>}
       {report.byPosition > 0 && <p className="note">{count(report.byPosition, 'place')} got a new ID and {report.byPosition === 1 ? 'was' : 'were'} recognised by brand and position.</p>}
-      {report.doubtful.length > 0 && <p className="warn">More than half of the places are gone for {report.doubtful.join(', ')}. That is more often an incomplete file than closed shops.</p>}
+      {report.doubtful.length > 0 && <p className="warn">More than half of the places are gone for {report.doubtful.join(', ')}. Check that both files cover the same places before you read this as closures.</p>}
       <section>
         <h2>By brand</h2>
         <table className="diverging">

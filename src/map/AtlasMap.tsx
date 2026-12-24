@@ -99,7 +99,7 @@ export function AtlasMap(props: AtlasMapProps) {
       const over = layers.length > 0 && map.queryRenderedFeatures(event.point, { layers }).length > 0
       map.getCanvas().style.cursor = latest.current.placing ? 'crosshair' : over ? 'pointer' : ''
     })
-    map.getCanvas().setAttribute('aria-label', 'Map of places. Arrow keys move it, plus and minus zoom. The lists in the panel hold the same places.')
+    map.getCanvas().setAttribute('aria-label', 'Map of places. Arrow keys move it, plus and minus zoom. In the panel, Cities lists the same places.')
     map.getCanvas().addEventListener('keydown', (event) => {
       if (event.key !== 'Enter' || !latest.current.placing) return
       const { lng, lat } = map.getCenter()
@@ -143,7 +143,7 @@ export function AtlasMap(props: AtlasMapProps) {
     const map = mapRef.current
     if (!map || !camera) return
     const duration = REDUCED.matches ? 0 : 900
-    if ('box' in camera) map.fitBounds(camera.box, { padding: 60, maxZoom: camera.maxZoom ?? 13, duration })
+    if ('box' in camera) map.fitBounds(camera.box, { padding: map.getContainer().clientWidth < 700 ? { top: 45, bottom: 85, left: 50, right: 60 } : 60, maxZoom: camera.maxZoom ?? 13, duration })
     else map.flyTo({ center: camera.at, zoom: camera.zoom, duration })
   }, [camera])
 

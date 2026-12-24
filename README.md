@@ -2,7 +2,7 @@
 
 **Walk the world's watch streets.**
 
-An open atlas of the streets where luxury watches are sold. It finds the watch streets by itself from a list of shops, shows which brands stand on each one and which are missing, and gives you the walk past all of them.
+An open atlas of the streets where luxury watches are sold. It finds the watch streets by itself from a list of shops, shows which brands stand on each one and which are missing, and suggests an order to visit them.
 
 Watch brands seek each other's company, so the street says more than the city. The same views also work city by city.
 
@@ -10,7 +10,7 @@ It runs in the browser. There is no server, no account and no key, and your file
 
 > Early version. Not affiliated with any watch brand.
 
-It is not a shop finder and not a general map tool. [What else exists and how this differs](docs/direction.md).
+It is a partial atlas, not a complete dealer directory. [What else exists and how this differs](docs/direction.md).
 
 ## Run it
 
@@ -27,7 +27,7 @@ Open the address it prints. It opens with real shops of four brands from an open
 
 | View | Question |
 | --- | --- |
-| Explore | Which streets hold the most brands, and who is missing? Open one for its shops in walking order, and save the walk as GPX for a phone. |
+| Explore | Which streets hold the most brands, and who is missing? Open one for its shops in a suggested order, and save the stops as GPX for a phone. |
 | White space | Which streets or cities have your competitors but not you, and does that say anything about your brand? |
 | Overlap | Which brands are neighbours? |
 | New site | What stands within a radius of a point, and which of your current cities is it like? |
@@ -35,7 +35,7 @@ Open the address it prints. It opens with real shops of four brands from an open
 
 **The ring.** Each brand keeps one fixed position on a ring, like an hour on a watch. Blue means listed, a thin grey line means not listed, and red is your brand. You can see who is missing without learning a colour per brand. Past 24 brands, the smallest share the last position, and yours always has its own.
 
-**The ranking tests itself.** White space puts streets or cities with the most competitors first, then checks how well that order fits your brand: for some chains it says a lot, for others almost nothing. [How it works](docs/method.md), and why there is no smarter score.
+**The ranking comes with a test.** White space puts streets or cities with the most competitors first, then checks how well that order fits your brand: for some chains it says a lot, for others almost nothing. [How it works](docs/method.md), and why there is no smarter score.
 
 ## Your data
 
@@ -53,7 +53,7 @@ Open the dataset name at the top right. Column names are recognised in English a
 | `source` | no | Where the record came from. |
 | `capturedAt` | no | Date of the snapshot. |
 
-Several files can be opened together, for example one per brand. [All the Places](https://www.alltheplaces.xyz/) publishes store lists of many brands under CC0, and its GeoJSON files open as they are. Two-letter country codes are turned into names.
+Several files can be opened together, for example one per brand. [All the Places](https://www.alltheplaces.xyz/) publishes store lists of many brands under CC0, and its GeoJSON files can be imported. Rows that cannot be used are listed. Two-letter country codes are turned into names.
 
 When a chain lists each shop format as a brand, join or rename them while loading.
 

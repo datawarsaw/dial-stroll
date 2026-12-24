@@ -6,11 +6,11 @@
 
 **What is kept.** Brand, shop name, address, city, country, position and the link to the brand's own page. Phone numbers, e-mail addresses and opening hours are dropped.
 
-**What is changed.** Shouting capitals are calmed. In large cities, wards and names in other scripts are replaced by the common English city name. Sixteen shops are left out because their position is wrong or shared, or because they are listed as closed. Three have a corrected city or country. Lists of IWC (mainland China only) and Bulgari (six shops) exist but are left out: an incomplete brand would look absent from streets where it has a shop. Every one is in `scripts/watch-data-fixes.json` with its reason.
+**What is changed.** Names in capitals are written normally. In large cities, wards and names in other scripts are replaced by the common English city name. Sixteen shops are left out because their position is wrong or shared, or because they are listed as closed. Three have a corrected city or country. Lists of IWC (mainland China only) and Bulgari (six shops) exist but are left out: an incomplete brand would look absent from streets where it has a shop. Every one is in `scripts/watch-data-fixes.json` with its reason.
 
 **What to know**
 
-- It is a small part of the trade. Most leading brands have no open list, so their absence says nothing about a street.
+- It is a small part of the trade. Only four brands are included, so their absence says nothing about a street.
 - Positions were compared between shops of the same city. In a city with a single shop a wrong position can go unnoticed.
 - Omega and TAG Heuer mix their own boutiques with shops run by partners. The data does not say which is which.
 - Shops open, move and close. Check with the brand before you travel.

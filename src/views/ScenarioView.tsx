@@ -21,7 +21,7 @@ export function ScenarioView({ focus, sites, active, radius, placing, onRadius, 
   const site = sites.find((s) => s.id === active)
   return (
     <>
-      <p className="lead">What stands around a new {focus}?</p>
+      <p className="lead">What is listed around a new {focus}?</p>
       <p className="note">Put a site on the map and read what the dataset holds around it. Distances are straight lines, not travel times.</p>
       <div className="line">
         <button className="button" onClick={onPlace} aria-pressed={placing}>{placing ? 'Click the map to place it' : sites.length ? 'Place another site' : 'Place a site'}</button>
@@ -65,7 +65,7 @@ export function ScenarioView({ focus, sites, active, radius, placing, onRadius, 
           )}
           {site.report.approximate > 0 && <p className="note">{count(site.report.approximate, 'more place')} may be nearby. The dataset knows only the city, so they are not counted.</p>}
           {site.report.lookalikes.length > 0 && (
-            <p>Most like {site.report.lookalikes.map((l) => `${l.city.label} (${percent(l.likeness)})`).join(', ')}, where {focus} already is. The figure is the share of competing brands the two have in common.</p>
+            <p>Most like {site.report.lookalikes.map((l) => `${l.city.label} (${percent(l.likeness)})`).join(', ')}, where {focus} already is. The figure is the share of listed competing brands the two have in common, nothing more.</p>
           )}
         </section>
       )}

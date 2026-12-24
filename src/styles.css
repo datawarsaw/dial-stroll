@@ -67,6 +67,7 @@ input[type=search], .filters select, .line select, .mapping select { border: 1px
 .rows > li > button:hover { background: var(--wash); }
 .rows span { flex: 1; min-inline-size: 0; display: flex; flex-direction: column; line-height: 1.25; }
 .rows b { font-size: 1.125rem; }
+.rows .sums { text-align: end; }
 .places { inline-size: 100%; }
 ol.places { list-style: decimal; padding-inline-start: 1.4rem; }
 .places button { vertical-align: top; }
@@ -173,19 +174,21 @@ dialog footer { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; border-block-
 .blank { padding: 2rem; }
 
 @media (max-width: 820px) {
-  .app { grid-template: auto 42dvh auto 1fr / minmax(0, 1fr); grid-template-areas: "top" "stage" "nav" "panel"; }
+  .app { grid-template: auto 32dvh auto 1fr / minmax(0, 1fr); grid-template-areas: "top" "stage" "nav" "panel"; }
   .top { gap: .5rem .9rem; padding: .5rem .9rem; flex-wrap: wrap; }
   .top h1 { font-size: 1.05rem; }
-  .brand { font-size: 0; gap: 0; }
+  .brand { font-size: .75rem; gap: .35rem; }
   .top select { font-size: .9375rem; max-inline-size: 9rem; }
   .data { padding-inline-start: .9rem; font-size: .875rem; }
   .data { flex: 1; min-inline-size: max-content; border: 0; padding: 0; flex-direction: row; align-items: center; gap: .6rem; justify-content: start; }
   nav { padding-inline: .4rem; }
   nav button { font-size: .875rem; padding-inline: .3rem; }
   .legend .wide { display: none; }
-  .legend { gap: .1rem; inset-block-end: .4rem; inset-inline-start: .4rem; padding: .35rem .5rem; font-size: .75rem; max-inline-size: calc(100% - 3.5rem); }
+  .legend p { flex-basis: 100%; }
+  .legend { display: flex; flex-wrap: wrap; gap: 0 .9rem; inset-block-end: .4rem; inset-inline-start: .4rem; padding: .35rem .5rem; font-size: .75rem; max-inline-size: calc(100% - 3.5rem); }
   .stage { border: 0; }
   .sheet { inset: .5rem auto auto .5rem; max-block-size: calc(100% - 1rem); z-index: 2; }
-  .panel { padding-inline: .9rem; }
+  .panel { padding: .7rem .9rem 3rem; gap: .7rem; }
+  .lead { font-size: 1.25rem; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
