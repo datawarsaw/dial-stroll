@@ -10,6 +10,7 @@ import { reportSite } from './core/scenario.ts'
 import type { Dataset, LngLat, Place } from './core/types.ts'
 import { findWhitespace, testRanking, type Candidate } from './core/whitespace.ts'
 import { AtlasMap, type Camera, type Mark } from './map/AtlasMap.tsx'
+import { FlatMap } from './map/FlatMap.tsx'
 import type { Basemap } from './map/basemap.ts'
 import { densityCells, resolutionForZoom } from './map/density.ts'
 import { dialId, pinId } from './map/icons.ts'
@@ -103,6 +104,7 @@ function Workspace({ current, earlier, renames, failure, onRename, onLoad, onBun
   const [sheet, setSheet] = useState<Place[]>([])
   const [dataOpen, setDataOpen] = useState(false)
   const [notice, setNotice] = useState('')
+  const [simple, setSimple] = useState(false)
   const [zoom, setZoom] = useState(1.7)
   const [camera, setCamera] = useState<Camera | null>(() => {
     if (linked) return { box: bounds(linked.places.map((p) => p.at))!, maxZoom: 16.5 }
@@ -247,6 +249,7 @@ function Workspace({ current, earlier, renames, failure, onRename, onLoad, onBun
     if (kind === 'change') { const c = changes?.changes.find((x) => `${x.kind}:${x.place.id}` === key); if (c) setSheet([c.place]) }
   }
 
+  const MapView = simple ? FlatMap : AtlasMap
   return (
     <div className="app">
       <header className="top">
@@ -292,7 +295,7 @@ function Workspace({ current, earlier, renames, failure, onRename, onLoad, onBun
           </div>
         )}
         {view === 'explore' && (
-          <ExploreView shown={shown} brands={brandRows} plan={dial} selected={selected} focus={focus} unit={unit} areas={shownAreas} open={openArea} openData={current.bundled === 'open'} onStreetMap={basemap === 'plain' ? () => showBasemap('streets') : undefined}
+          <ExploreView shown={shown} brands={brandRows} plan={dial} selected={selected} focus={focus} unit={unit} areas={shownAreas} open={openArea} openData={current.bundled === 'open'} onStreetMap={basemap === 'plain' && !simple ? () => showBasemap('streets') : undefined}
             onOpen={(area) => { setOpenArea(area?.key ?? null); if (area) showCity(area) }} onPlace={showPlace} onClear={() => setSelected(new Set())}
             onToggle={(brand) => { const next = new Set(selected); if (!next.delete(brand)) next.add(brand); setSelected(next); setSheet([]) }} />
         )}
@@ -311,15 +314,15 @@ function Workspace({ current, earlier, renames, failure, onRename, onLoad, onBun
       </main>
 
       <section className="stage" aria-label="Map">
-        <AtlasMap places={mapPlaces} slots={dial.slots} dialSize={dial.size} focus={focus} marks={marks} areas={areas} labels={labels}
+        <MapView places={mapPlaces} slots={dial.slots} dialSize={dial.size} focus={focus} marks={marks} areas={areas} labels={labels}
           basemap={basemap} camera={camera} placing={placing} onPlaces={setSheet} onMark={onMark} onGround={(at) => addSite(at)} onZoom={setZoom}
-          onBasemapError={(message) => { setBasemap('plain'); setNotice(`${message} The plain map stays on.`) }} />
+          onBasemapError={(message) => { setBasemap('plain'); setNotice(`${message} The plain map stays on.`) }} onUnsupported={() => setSimple(true)} />
         <div className="legend">
           {(view === 'explore' && !density) || view === 'gaps' || view === 'overlap' ? (
             <p><span className="wide">Each brand has its own place on the ring.</span> <span><i className="key here" /> listed</span> <span><i className="key gone" /> not listed</span> <span><i className="key focus" /> {focus}</span>{view === 'gaps' && <> <span><i className="key own" /> {focus} is here</span></>}</p>
           ) : view === 'changes' && changes ? <p><span><i className="symbol opened">+</i> added</span> <span><i className="symbol closed">×</i> removed</span> <span><i className="symbol moved">→</i> moved</span></p> : null}
           {view === 'explore' && <label><input type="checkbox" name="density" checked={density} onChange={(e) => setDensity(e.target.checked)} /> Density <small className="wide">places per area, not people or sales</small></label>}
-          <label><input type="checkbox" name="streets" checked={basemap === 'streets'} onChange={(e) => showBasemap(e.target.checked ? 'streets' : 'plain')} /> Street map <small><span className="wide">loads from </span>openfreemap.org</small></label>
+          {simple ? <p>Simple map. The full one needs WebGL2, which is not available here.</p> : <label><input type="checkbox" name="streets" checked={basemap === 'streets'} onChange={(e) => showBasemap(e.target.checked ? 'streets' : 'plain')} /> Street map <small><span className="wide">loads from </span>openfreemap.org</small></label>}
           {notice && <p className="warn" role="alert">{notice}</p>}
         </div>
         {sheet.length > 0 && <PlaceSheet places={sheet} focus={focus} onClose={() => setSheet([])} onPick={(p) => setSheet([p])} />}

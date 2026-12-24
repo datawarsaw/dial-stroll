@@ -3,6 +3,7 @@
   X-Content-Type-Options: nosniff
   Referrer-Policy: no-referrer
   X-Frame-Options: DENY
+  Content-Security-Policy: frame-ancestors 'none'
   Permissions-Policy: geolocation=(), camera=(), microphone=()
   # Remove this line when the site is announced.
   X-Robots-Tag: noindex

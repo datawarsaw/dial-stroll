@@ -264,6 +264,55 @@ test('the street map is optional, and its failure leaves the plain map', async (
   problems = problems.filter((p) => !/ERR_FAILED|Failed to load resource/.test(p))
 })
 
+test('without WebGL2 a simple map takes over and every view still works', async ({ page }) => {
+  await page.addInitScript(() => {
+    const real = HTMLCanvasElement.prototype.getContext
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, kind: string, ...rest: unknown[]) {
+      return /webgl/.test(kind) ? null : (real as (...all: unknown[]) => unknown).call(this, kind, ...rest)
+    } as typeof real
+  })
+  await page.goto('about:blank')
+  await page.goto('/')
+  const map = page.getByTestId('flat-map')
+  await expect(map).toBeVisible()
+  await expect(page.locator('.legend')).toContainText('Simple map')
+  await expect(page.getByLabel(/Street map/)).toHaveCount(0)
+  const picture = () => page.locator('canvas').evaluate((c: HTMLCanvasElement) => c.toDataURL())
+  // The land and its borders are drawn, not just the places on an empty sea.
+  const share = (colour: string) => page.locator('canvas').evaluate((c: HTMLCanvasElement, wanted) => {
+    const { data } = c.getContext('2d')!.getImageData(0, 0, c.width, c.height)
+    let hits = 0
+    for (let i = 0; i < data.length; i += 4) if (`${data[i]},${data[i + 1]},${data[i + 2]}` === wanted) hits += 1
+    return hits / (data.length / 4)
+  }, colour)
+  await expect.poll(() => share('237,240,243')).toBeGreaterThan(0.1)
+  expect(await share('185,200,220')).toBeGreaterThan(0.1)
+  let before = await picture()
+  await page.locator('ul.rows > li > button').first().click()
+  await expect.poll(picture).not.toBe(before)
+  before = await picture()
+  await map.getByRole('button', { name: 'Zoom out' }).click()
+  await expect.poll(picture).not.toBe(before)
+  await page.locator('.places button').first().click()
+  await expect(page.getByTestId('sheet')).toContainText('Position')
+  await page.getByRole('button', { name: 'Close' }).click()
+  // The chosen place is in the middle of the map, so a click there finds it or its group.
+  // On a phone the map is small and places cluster; zoom in to part them first.
+  for (let i = 0; i < 6; i += 1) await map.getByRole('button', { name: 'Zoom in' }).click()
+  const box = (await map.boundingBox())!
+  for (let i = 0; i < 8 && !(await page.getByTestId('sheet').isVisible()); i += 1) await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
+  await expect(page.getByTestId('sheet')).toBeVisible()
+  for (const name of ['White space', 'Overlap', 'Changes', 'New site']) await page.getByRole('navigation').getByRole('button', { name }).click()
+  await page.getByRole('button', { name: 'Place a site' }).click()
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 3)
+  await expect(page.getByTestId('sites')).toContainText('Site 1')
+  await page.getByRole('button', { name: 'Place another site' }).press('Enter')
+  await page.locator('canvas').press('ArrowRight')
+  await page.locator('canvas').press('Enter')
+  await expect(page.getByTestId('sites')).toContainText('Site 2')
+  expect(outside).toEqual([])
+})
+
 test('nothing spills sideways', async ({ page }) => {
   for (const name of ['Explore', 'White space', 'Overlap', 'New site', 'Changes']) {
     await page.getByRole('navigation').getByRole('button', { name }).click()

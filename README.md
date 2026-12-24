@@ -63,7 +63,7 @@ To change what the app opens with, replace `public/data/watches.geojson`. No cod
 
 ## Network requests
 
-By default the app contacts no one but its own origin. The **Street map** box loads tiles from [OpenFreeMap](https://openfreemap.org), which then sees your IP address and the area you look at. If it fails, the plain map stays.
+By default the app contacts no one but its own origin. The **Street map** box loads tiles from [OpenFreeMap](https://openfreemap.org), which then sees your IP address and the area you look at. If it fails, the plain map stays. Browsers without WebGL2 get a simpler 2D map from the same local files.
 
 ## Commands
 

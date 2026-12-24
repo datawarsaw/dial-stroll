@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { AttributionControl, Map as MapLibre, NavigationControl, setWorkerUrl, type GeoJSONSource, type StyleSpecification } from 'maplibre-gl'
+import { AttributionControl, GPUInitializationError, Map as MapLibre, NavigationControl, setWorkerUrl, type GeoJSONSource, type StyleSpecification } from 'maplibre-gl'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import type { Feature, FeatureCollection, LineString, Point, Polygon } from 'geojson'
 import { monogram } from '../core/dial.ts'
@@ -30,6 +30,8 @@ export interface AtlasMapProps {
   onGround: (at: LngLat) => void
   onZoom: (zoom: number) => void
   onBasemapError: (message: string) => void
+  /** The browser has no WebGL2, so this map cannot start. */
+  onUnsupported: () => void
 }
 
 const collection = (features: Feature[]): FeatureCollection => ({ type: 'FeatureCollection', features })
@@ -42,10 +44,17 @@ export function AtlasMap(props: AtlasMapProps) {
   latest.current = props
 
   useEffect(() => {
-    const map = new MapLibre({
-      container: container.current!, style: plainStyle(), center: [12, 30], zoom: container.current!.clientWidth > 700 ? 2.1 : 1.1,
-      attributionControl: false, maxZoom: 18, minZoom: 0.6, dragRotate: false, pitchWithRotate: false,
-    })
+    let map: MapLibre
+    try {
+      map = new MapLibre({
+        container: container.current!, style: plainStyle(), center: [12, 30], zoom: container.current!.clientWidth > 700 ? 2.1 : 1.1,
+        attributionControl: false, maxZoom: 18, minZoom: 0.6, dragRotate: false, pitchWithRotate: false,
+      })
+    } catch (error) {
+      if (!(error instanceof GPUInitializationError)) throw error
+      latest.current.onUnsupported()
+      return
+    }
     mapRef.current = map
     map.touchZoomRotate.disableRotation()
     map.addControl(new NavigationControl({ showCompass: false }), 'top-right')
