@@ -1,0 +1,152 @@
+import { expect, test, type Page } from '@playwright/test'
+
+interface TestMap {
+  loaded(): boolean; isMoving(): boolean; getZoom(): number
+  jumpTo(options: object): void
+  project(at: [number, number]): { x: number; y: number }
+  queryRenderedFeatures(options: object): Array<{ properties: Record<string, unknown>; geometry: { coordinates: [number, number] } }>
+}
+declare global { interface Window { atlasMap: TestMap } }
+
+const settle = async (page: Page) => {
+  await page.waitForTimeout(150)
+  await page.waitForFunction(() => window.atlasMap?.loaded() && !window.atlasMap.isMoving(), null, { timeout: 30_000 })
+}
+const onMap = (page: Page) => page.evaluate(() =>
+  window.atlasMap.queryRenderedFeatures({ layers: ['clusters', 'pins'] }).map((f) => ({ n: Number(f.properties.point_count ?? 1), at: f.geometry.coordinates })))
+const clickMap = async (page: Page, at: [number, number]) => {
+  const { x, y } = await page.evaluate((p) => window.atlasMap.project(p), at)
+  const box = (await page.getByTestId('map').boundingBox())!
+  await page.mouse.click(box.x + x, box.y + y)
+}
+
+let outside: string[]
+let problems: string[]
+test.beforeEach(async ({ page }) => {
+  outside = []
+  problems = []
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.route(/^https?:\/\/(?!127\.0\.0\.1)/, (route) => { outside.push(route.request().url()); return route.abort() })
+  page.on('console', (m) => { if (m.type() === 'error') problems.push(m.text()) })
+  page.on('pageerror', (e) => problems.push(e.message))
+  await page.goto('/')
+  await settle(page)
+})
+test.afterEach(() => { expect(problems).toEqual([]) })
+
+test('opens without contacting anyone', async ({ page }) => {
+  await expect(page.getByTestId('shown')).toHaveText(/^[1-9]\d* places in 1\d\d cities$/)
+  expect(outside).toEqual([])
+})
+
+test('a brand filter changes list and map together', async ({ page }) => {
+  await page.getByRole('button', { name: /^Kestrane/ }).click()
+  await settle(page)
+  const total = Number((await page.getByTestId('shown').innerText()).split(' ')[0])
+  expect(total).toBeLessThan(200)
+  await page.getByLabel('Country').selectOption('Switzerland')
+  await settle(page)
+  await expect.poll(async () => (await onMap(page)).reduce((sum, f) => sum + f.n, 0))
+    .toBe(Number((await page.getByTestId('shown').innerText()).split(' ')[0]))
+})
+
+test('a cluster opens step by step down to one place', async ({ page }) => {
+  await page.evaluate(() => window.atlasMap.jumpTo({ center: [8.54, 47.37], zoom: 9 }))
+  await settle(page)
+  for (let step = 0; step < 14 && !(await page.getByTestId('sheet').isVisible()); step += 1) {
+    const features = await onMap(page)
+    const { width, height } = (await page.getByTestId('map').boundingBox())!
+    const spots = await page.evaluate((all) => all.map((f) => window.atlasMap.project(f.at)), features)
+    const middle = features.map((f, i) => ({ f, d: Math.hypot(spots[i].x - width / 2, spots[i].y - height / 2) })).sort((a, b) => a.d - b.d)[0].f
+    await clickMap(page, middle.at)
+    await settle(page)
+  }
+  const sheet = page.getByTestId('sheet')
+  await expect(sheet).toBeVisible()
+  if (await sheet.getByText('at one address').isVisible()) await sheet.getByRole('listitem').first().getByRole('button').click()
+  await expect(sheet.getByText('synthetic')).toBeVisible()
+})
+
+test('white space: ranking, reasons, backtest, then a site', async ({ page }) => {
+  await page.getByRole('button', { name: 'White space' }).click()
+  await expect(page.getByTestId('backtest')).toContainText('Counting brands')
+  const before = await page.getByTestId('gaps').innerText()
+  await page.getByLabel('Your brand').selectOption('Kestrane')
+  await expect(page.getByTestId('gaps')).not.toHaveText(before)
+  await page.locator('ol.rows > li > button').first().click()
+  await page.getByRole('button', { name: 'Try a site here' }).click()
+  await expect(page.getByTestId('sites')).toBeVisible()
+  await settle(page)
+})
+
+test('overlap: a pair of brands lists the cities they share', async ({ page }) => {
+  await page.getByRole('button', { name: 'Overlap' }).click()
+  await page.getByRole('button', { name: /^Corvane and Dunmarrow:/ }).click()
+  await expect(page.getByTestId('pair')).toContainText('Corvane and Dunmarrow')
+})
+
+test('a site is placed on the map and the radius changes the count', async ({ page }) => {
+  await page.getByRole('button', { name: 'New site' }).click()
+  await page.evaluate(() => window.atlasMap.jumpTo({ center: [2.33, 48.87], zoom: 10 }))
+  await settle(page)
+  await page.getByRole('button', { name: 'Place a site' }).click()
+  await clickMap(page, [2.33, 48.87])
+  const cell = page.getByTestId('sites').locator('tbody td').first()
+  await page.getByLabel('Radius').selectOption('1')
+  const near = Number(await cell.innerText())
+  await page.getByLabel('Radius').selectOption('25')
+  expect(Number(await cell.innerText())).toBeGreaterThan(near)
+})
+
+test('changes compares the two demo snapshots', async ({ page }) => {
+  await page.getByRole('button', { name: 'Changes' }).click()
+  await expect(page.getByTestId('changes')).toHaveText(/^[1-9]\d* added, [1-9]\d* removed, [1-9]\d* moved$/)
+})
+
+test('own file: errors are named, and every view follows the new data', async ({ page }) => {
+  await page.getByRole('button', { name: /Demo 2026/ }).click()
+  const csv = [
+    'id;marka;miasto;kraj;szerokość;długość', 'a1;Alfa;Warszawa;Polska;52,2297;21,0122', 'b1;Beta;Warszawa;Polska;52,2297;21,0122',
+    'b2;Beta;Kraków;Polska;50,0614;19,9366', 'b2;Beta;Gdańsk;Polska;54,3520;18,6466', 'c1;Alfa;Lublin;Polska;95;22,5', 'x;<img src=x onerror=alert(1)>;Kraków;Polska;50,0615;19,9367',
+  ].join('\n')
+  await page.locator('input[type=file]').setInputFiles({ name: 'sklepy.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) })
+  const report = page.getByTestId('import-report')
+  await expect(report).toContainText('4 rows of 6 can be loaded')
+  await expect(report).toContainText('ID already used in row 4')
+  await expect(report).toContainText('out of range')
+  await page.getByRole('button', { name: 'Open this data' }).click()
+  await settle(page)
+  await expect(page.getByTestId('shown')).toHaveText('4 places in 2 cities')
+  await expect.poll(async () => (await onMap(page)).reduce((sum, f) => sum + f.n, 0)).toBe(4)
+  await expect(page.locator('main img')).toHaveCount(0)
+
+  // Two brands at one address: no zoom can part them, so they are listed.
+  await page.evaluate(() => window.atlasMap.jumpTo({ center: [21.0122, 52.2297], zoom: 16 }))
+  await settle(page)
+  await clickMap(page, [21.0122, 52.2297])
+  await expect(page.getByTestId('sheet')).toContainText('2 places at one address')
+
+  await page.getByRole('button', { name: 'White space' }).click()
+  await page.getByRole('slider').fill('1')
+  await page.getByLabel('Your brand').selectOption('Alfa')
+  await expect(page.getByTestId('gaps')).toHaveText('1 city without Alfa')
+  await expect(page.getByTestId('backtest')).toContainText('Too little data')
+  await page.getByRole('button', { name: 'Changes' }).click()
+  await expect(page.getByRole('button', { name: 'Add an earlier snapshot' })).toBeVisible()
+})
+
+test('the street map is optional, and its failure leaves the plain map', async ({ page }) => {
+  await page.getByLabel(/Street map/).click()
+  await expect(page.getByRole('alert')).toContainText('The plain map stays on')
+  expect(outside.length).toBeGreaterThan(0)
+  await expect(page.getByLabel(/Street map/)).not.toBeChecked()
+  expect((await onMap(page)).length).toBeGreaterThan(0)
+  problems = problems.filter((p) => !/ERR_FAILED|Failed to load resource/.test(p))
+})
+
+test('nothing spills sideways', async ({ page }) => {
+  for (const name of ['Explore', 'White space', 'Overlap', 'New site', 'Changes']) {
+    await page.getByRole('navigation').getByRole('button', { name }).click()
+    expect(await page.evaluate(() => [document.documentElement, document.querySelector('.panel')!].every((e) => e.scrollWidth <= e.clientWidth)), name).toBe(true)
+  }
+})

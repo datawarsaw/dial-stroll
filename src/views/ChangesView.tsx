@@ -1,0 +1,61 @@
+import type { ChangeReport } from '../core/changes.ts'
+import type { Place } from '../core/types.ts'
+import { count, percent } from '../ui/format.ts'
+
+const SYMBOL = { opened: '+', closed: '×', moved: '→' } as const
+
+interface Props { report: ChangeReport | null; focus: string; onPlace: (place: Place) => void; onAdd: () => void }
+
+export function ChangesView({ report, focus, onPlace, onAdd }: Props) {
+  if (!report) {
+    return (
+      <>
+        <p className="lead">Compare two dates</p>
+        <p className="note">Add an earlier snapshot of the same places to see what opened, closed or moved. Places are matched by ID.</p>
+        <button className="button" onClick={onAdd}>Add an earlier snapshot</button>
+      </>
+    )
+  }
+  const total = { opened: 0, closed: 0, moved: 0 }
+  for (const { kind } of report.changes) total[kind] += 1
+  const own = report.changes.filter((c) => c.place.brand === focus)
+  const span = Math.max(1, ...report.brands.flatMap((b) => [b.opened, b.closed]))
+  return (
+    <>
+      <p className="lead" data-testid="changes">{total.opened} added, {total.closed} removed, {total.moved} moved</p>
+      <p className="note">The difference between two snapshots. A place can drop out of a file without closing, so check before you call it a closure.</p>
+      {report.matched < 0.5 && <p className="warn">Only {percent(report.matched)} of the earlier IDs appear in the later file. The IDs may have been renumbered, which would make this comparison wrong.</p>}
+      <section>
+        <h2>By brand</h2>
+        <table className="diverging">
+          <thead><tr><th>Brand</th><th>Removed</th><th>Added</th><th>Net</th></tr></thead>
+          <tbody>
+            {report.brands.map((b) => (
+              <tr key={b.brand} className={b.brand === focus ? 'active' : ''}>
+                <th>{b.brand}</th>
+                <td><span>{b.closed}</span><i className="closed" style={{ inlineSize: `${(b.closed / span) * 3.2}rem` }} /></td>
+                <td><i className="opened" style={{ inlineSize: `${(b.opened / span) * 3.2}rem` }} /><span>{b.opened}</span></td>
+                <td>{b.net > 0 ? `+${b.net}` : b.net < 0 ? `−${-b.net}` : '0'}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
+      <section>
+        <h2>{focus}</h2>
+        {own.length === 0 && <p className="note">No change for {focus}.</p>}
+        <ul className="rows compact">
+          {own.map(({ kind, place }) => (
+            <li key={`${kind}${place.id}`}>
+              <button onClick={() => onPlace(place)}>
+                <i className={`symbol ${kind}`} aria-hidden="true">{SYMBOL[kind]}</i>
+                <span><strong>{place.name}</strong><small>{kind === 'opened' ? 'Added' : kind === 'closed' ? 'Removed' : 'Moved'}, {place.country}</small></span>
+              </button>
+            </li>
+          ))}
+        </ul>
+        <p className="note">{count(report.changes.length, 'change')} across all brands on the map.</p>
+      </section>
+    </>
+  )
+}
