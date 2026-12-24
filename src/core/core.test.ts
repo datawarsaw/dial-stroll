@@ -12,6 +12,7 @@ import { reportSite } from './scenario.ts'
 import { buildStreets, streetName, toGpx, walk } from './streets.ts'
 import type { Place } from './types.ts'
 import { auc, findWhitespace, testRanking } from './whitespace.ts'
+import { buildFeature, escapeRegExp } from './watchdata.ts'
 
 let next = 0
 const place = (brand: string, city: string, extra: Partial<Place> = {}): Place => ({
@@ -381,4 +382,56 @@ test('the shipped demo is clean', () => {
     assert.deepEqual(issues, [])
     assert.ok(places.length > 500 && places.every((p) => p.source === 'synthetic'))
   }
+})
+test('the watch data build keeps a valid feature exactly as before', () => {
+  const fixes = { partial: {}, exclude: [], set: [] }
+  const built = buildFeature('alfa.geojson', 0, {
+    properties: { ref: 'spider#7', brand: 'Alfa', name: 'Alfa Boutique', 'addr:city': 'Lyon', 'addr:country': 'FR', website: 'https://example.com' },
+    geometry: { type: 'Point', coordinates: [2.3522, 48.8566] },
+  }, fixes, '2026-01-01')
+  assert.equal(built.id, 'alfa:7')
+  assert.equal(built.brand, 'Alfa')
+  assert.equal(built.changed, false)
+  assert.equal(built.excluded, false)
+  // Near the Paris centre, so the city is the common English name, not the one in the list.
+  assert.deepEqual(built.feature, {
+    type: 'Feature',
+    properties: {
+      id: 'alfa:7', brand: 'Alfa', name: 'Alfa Paris', country: 'FR', city: 'Paris', address: '',
+      precision: 'address', source: 'https://example.com', capturedAt: '2026-01-01',
+    },
+    geometry: { type: 'Point', coordinates: [2.3522, 48.8566] },
+  })
+})
+test('the watch data build names the file and feature in its errors', () => {
+  const fixes = { partial: {}, exclude: [], set: [] }
+  const point = (properties: Record<string, string | undefined>, coordinates: unknown = [2.3522, 48.8566]) =>
+    ({ properties, geometry: { type: 'Point', coordinates } })
+  assert.throws(() => buildFeature('alfa.geojson', 2, point({ brand: 'Alfa' }), fixes, '2026-01-01'), /alfa\.geojson feature 3: no ref\./)
+  assert.throws(() => buildFeature('alfa.geojson', 0, point({ ref: '7' }), fixes, '2026-01-01'), /alfa\.geojson feature 1: no brand\./)
+  assert.throws(() => buildFeature('alfa.geojson', 0, point({ ref: '7', brand: 'Alfa' }, ['2', '48']), fixes, '2026-01-01'), /feature 1: coordinates are not two finite numbers\./)
+  assert.throws(() => buildFeature('alfa.geojson', 0, point({ ref: '7', brand: 'Alfa' }, [200, 48]), fixes, '2026-01-01'), /feature 1: coordinates out of range/)
+  // Not a Point, or excluded, is left out rather than an error, whatever its coordinates.
+  assert.equal(buildFeature('alfa.geojson', 0, { properties: { ref: '7', brand: 'Alfa' }, geometry: null }, fixes, '2026-01-01').feature, null)
+  const excluded = buildFeature('alfa.geojson', 0, point({ ref: '7', brand: 'Alfa' }, 'garbage'),
+    { partial: {}, exclude: [{ id: 'alfa:7', reason: 'test' }], set: [] }, '2026-01-01')
+  assert.equal(excluded.excluded, true)
+  assert.equal(excluded.feature, null)
+})
+test('the watch data build escapes the brand before putting it in a RegExp', () => {
+  assert.equal(escapeRegExp('Alfa (Test) .'), 'Alfa \\(Test\\) \\.')
+  const fixes = { partial: {}, exclude: [], set: [] }
+  // An unescaped brand would break the RegExp here; escaped, it is matched literally.
+  const built = buildFeature('alfa.geojson', 0, {
+    properties: { ref: '7', brand: 'Alfa (Test', name: 'Alfa (Test Boutique', 'addr:city': 'Paris' },
+    geometry: { type: 'Point', coordinates: [2.3522, 48.8566] },
+  }, fixes, '2026-01-01')
+  assert.equal(built.feature!.properties.name, 'Alfa (Test Paris')
+  // A fixes.set entry still overrides the list, and is reported as changed.
+  const fixed = buildFeature('alfa.geojson', 0, {
+    properties: { ref: '7', brand: 'Alfa', 'addr:city': 'Lyon' },
+    geometry: { type: 'Point', coordinates: [2.3522, 48.8566] },
+  }, { partial: {}, exclude: [], set: [{ id: 'alfa:7', values: { 'addr:city': 'Paris' }, reason: 'test' }] }, '2026-01-01')
+  assert.equal(fixed.changed, true)
+  assert.equal(fixed.feature!.properties.city, 'Paris')
 })
