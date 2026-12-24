@@ -69,6 +69,7 @@ input[type=search], .filters select, .line select, .mapping select { border: 1px
 .rows b { font-size: 1.125rem; }
 .places { inline-size: 100%; }
 ol.places { list-style: decimal; padding-inline-start: 1.4rem; }
+.places button { vertical-align: top; }
 .rows em { font-style: normal; color: var(--focus); display: block; }
 .places .focus { color: var(--focus); }
 .compact > li > button { min-block-size: 2.6rem; }
@@ -178,7 +179,7 @@ dialog footer { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; border-block-
   .brand { font-size: 0; gap: 0; }
   .top select { font-size: .9375rem; max-inline-size: 9rem; }
   .data { padding-inline-start: .9rem; font-size: .875rem; }
-  .data { flex: 1; border: 0; padding: 0; flex-direction: row; align-items: center; gap: .6rem; justify-content: start; }
+  .data { flex: 1; min-inline-size: max-content; border: 0; padding: 0; flex-direction: row; align-items: center; gap: .6rem; justify-content: start; }
   nav { padding-inline: .4rem; }
   nav button { font-size: .875rem; padding-inline: .3rem; }
   .legend .wide { display: none; }

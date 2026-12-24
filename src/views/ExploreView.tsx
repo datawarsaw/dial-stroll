@@ -16,13 +16,15 @@ interface Props {
   unit: Unit
   areas: City[]
   open: string | null
+  /** The bundled list covers only brands with open data, and readers should know. */
+  openData: boolean
   onToggle: (brand: string) => void
   onClear: () => void
   onOpen: (area: City | null) => void
   onPlace: (place: Place) => void
 }
 
-export function ExploreView({ shown, brands, plan, selected, focus, unit, areas, open, onToggle, onClear, onOpen, onPlace }: Props) {
+export function ExploreView({ shown, brands, plan, selected, focus, unit, areas, open, openData, onToggle, onClear, onOpen, onPlace }: Props) {
   const [all, setAll] = useState(false)
   const max = Math.max(1, brands[0]?.total ?? 0)
   const ranked = [...areas].sort((a, b) =>
@@ -31,6 +33,8 @@ export function ExploreView({ shown, brands, plan, selected, focus, unit, areas,
   return (
     <>
       <p className="lead" data-testid="shown">{count(shown.length, 'place')}{unit === 'streets' ? ', ' : ' in '}{count(areas.length, ...WORDS[unit])}</p>
+
+      {openData && <p className="note">Only {brands.length} brands have an open list we could use. Many great names are missing, so an empty place on the ring says nothing about them.</p>}
 
       <section>
         <h2>{unit === 'streets' ? 'Streets with the most brands' : 'Cities with the most places'}</h2>

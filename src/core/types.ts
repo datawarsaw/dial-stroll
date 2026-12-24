@@ -19,7 +19,7 @@ export interface Place {
 
 export interface Dataset {
   name: string
-  /** True for the bundled fictional data, so the interface can say so everywhere. */
-  synthetic: boolean
+  /** What the app ships: `open` is real open data, `example` is invented. Missing for a user's own file. */
+  bundled?: 'open' | 'example'
   places: Place[]
 }

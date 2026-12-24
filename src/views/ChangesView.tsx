@@ -4,15 +4,16 @@ import { count, percent } from '../ui/format.ts'
 
 const SYMBOL = { opened: '+', closed: '×', moved: '→' } as const
 
-interface Props { report: ChangeReport | null; focus: string; onPlace: (place: Place) => void; onAdd: () => void }
+interface Props { report: ChangeReport | null; focus: string; onPlace: (place: Place) => void; onAdd: () => void; onExample?: () => void }
 
-export function ChangesView({ report, focus, onPlace, onAdd }: Props) {
+export function ChangesView({ report, focus, onPlace, onAdd, onExample }: Props) {
   if (!report) {
     return (
       <>
         <p className="lead">Compare two dates</p>
         <p className="note">Add an earlier snapshot of the same places to see what opened, closed or moved. Places are matched by ID.</p>
         <button className="button" onClick={onAdd}>Add an earlier snapshot</button>
+        {onExample && <p><button className="link" onClick={onExample}>See it with an invented example</button></p>}
       </>
     )
   }

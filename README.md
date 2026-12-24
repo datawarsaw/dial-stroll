@@ -1,6 +1,8 @@
-# Watch Atlas Open
+# Dial Stroll
 
-An atlas of the streets where luxury watches are sold. Give it a file of boutiques and dealers and it finds the watch streets by itself, shows which brands stand on each one and which are missing, and gives you the walk past all of them.
+**Walk the world's watch streets.**
+
+An open atlas of the streets where luxury watches are sold. It finds the watch streets by itself from a list of shops, shows which brands stand on each one and which are missing, and gives you the walk past all of them.
 
 Watch brands seek each other's company, so the street says more than the city. The same views also work city by city.
 
@@ -19,7 +21,7 @@ npm ci
 npm run dev
 ```
 
-Open the address it prints. The demo data is fictional: the brands are invented and the stores come from a seeded random generator.
+Open the address it prints. It opens with real shops of four brands from an open list, [described here](docs/data.md). An invented example with two dates shows the Changes view: open the data name at the top right.
 
 ## What it does
 
@@ -57,7 +59,7 @@ When a chain lists each shop format as a brand, join or rename them while loadin
 
 Rows with a repeated ID, a missing brand or impossible coordinates are left out, and each is listed with its row number. Different brands at one address are all kept.
 
-To change the bundled demo, replace `public/data/demo-2026.geojson` and `demo-2025.geojson`. No code changes are needed.
+To change what the app opens with, replace `public/data/watches.geojson`. No code changes are needed.
 
 ## Network requests
 
@@ -70,7 +72,7 @@ By default the app contacts no one but its own origin. The **Street map** box lo
 | `npm run build` | Type check and production build in `dist/`. Serve it from any static host. |
 | `npm test` | Unit tests |
 | `npm run test:e2e` | Browser tests on desktop and phone sizes. Run `npx playwright install chromium` first or set `CHROME_PATH`. |
-| `npm run check:release` | Looks for real brand names, private paths, secrets and unknown licences |
+| `npm run check:release` | Looks for real brand names outside the open data, private paths, secrets and unknown licences |
 | `npm run validate` | All of the above |
 | `npm run generate:demo`, `generate:land` | Rebuild the bundled data |
 

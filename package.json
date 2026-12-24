@@ -1,5 +1,5 @@
 {
-  "name": "watch-atlas-open",
+  "name": "dial-stroll",
   "version": "0.1.0",
   "private": true,
   "description": "A local-first atlas of the streets where luxury watches are sold. Bring your own GeoJSON or CSV.",
@@ -14,6 +14,7 @@
     "preview": "vite preview --host 127.0.0.1",
     "test": "node --test \"src/**/*.test.ts\"",
     "test:e2e": "playwright test",
+    "build:data": "node scripts/build-watch-data.ts",
     "generate:demo": "node scripts/generate-demo.ts",
     "generate:land": "node scripts/generate-land.mjs",
     "check:release": "node scripts/check-release.mjs",

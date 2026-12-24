@@ -68,6 +68,11 @@ function mostCommon(values: readonly string[]): string | null {
 /** Words that say where in a building a shop is, not which street it is on. */
 const INSIDE = /^(shops?|units?|level|floor|ground|lower|upper|lot|suite|ste|store|room|booth|space|local|locale|kiosk|boutique|building|bldg|tower|block|no|nr|n|f|g f|gf|fl|b|l|km)$/i
 
+/** `5th` belongs to a street name, `12` or `B2` does not. */
+const ORDINAL = /^\d+(st|nd|rd|th)$/i
+/** A name made only of such words points nowhere. */
+const VAGUE = /^(the|mall|shopping|cent(re|er)|street|st|road|rd|avenue|ave|av|calle|boulevard|blvd|north|south|east|west|ne|nw|se|sw|northeast|northwest|southeast|southwest)\.?$/i
+
 /** The street or mall that most addresses in the group mention. */
 export function streetName(places: readonly Place[], town: string): string | null {
   const skip = new Set([fold(town), ...places.map((p) => fold(p.country)), ''])
@@ -75,15 +80,17 @@ export function streetName(places: readonly Place[], town: string): string | nul
   for (const { address } of places) {
     const parts = new Map<string, string>()
     for (const part of address.split(/[,;|()\n]|\s[-–]\s/)) {
-      const words = part.trim().split(/\s+/).filter((w) => /\p{L}/u.test(w) && !/\d/.test(w))
+      const words = part.trim().split(/\s+/).filter((w) => /\p{L}/u.test(w) && (!/\d/.test(w) || ORDINAL.test(w)))
       while (words.length && INSIDE.test(words[0].replace(/[.:#]/g, ''))) words.shift()
       while (words.length && INSIDE.test(words[words.length - 1].replace(/[.:#]/g, ''))) words.pop()
-      const name = words.join(' ').replace(/^[^\p{L}]+|[^\p{L}.]+$/gu, '')
-      if (name.length >= 4 && !skip.has(fold(name))) parts.set(fold(name), name)
+      const name = words.join(' ').replace(/^[^\p{L}\d]+|[^\p{L}\d.]+$/gu, '')
+      if (name.length >= 4 && !skip.has(fold(name)) && !name.split(' ').every((w) => VAGUE.test(w))) parts.set(fold(name), name)
     }
     names.push(...parts.values())
   }
-  return mostCommon(names)
+  const name = mostCommon(names)
+  // Some lists shout. A name with small letters somewhere is left alone.
+  return name && !/\p{Ll}/u.test(name) ? name.toLowerCase().replace(/(^|[^\p{L}\d'’])(\p{L})/gu, (all) => all.toUpperCase()) : name
 }
 
 /** A short round of the places in visiting order. Straight lines, so a real walk is longer. */
@@ -127,7 +134,7 @@ const xml = (text: string) => text.replace(/[<>&"']/g, (c) => `&#${c.charCodeAt(
 export function toGpx(name: string, order: readonly Place[]): string {
   const point = ([lng, lat]: LngLat) => `lat="${lat}" lon="${lng}"`
   return `<?xml version="1.0" encoding="UTF-8"?>
-<gpx version="1.1" creator="Watch Atlas Open" xmlns="http://www.topografix.com/GPX/1/1">
+<gpx version="1.1" creator="Dial Stroll" xmlns="http://www.topografix.com/GPX/1/1">
 <rte><name>${xml(name)}</name>
 ${order.map((p) => `<rtept ${point(p.at)}><name>${xml(p.name)}</name><desc>${xml(p.address)}</desc></rtept>`).join('\n')}
 </rte>

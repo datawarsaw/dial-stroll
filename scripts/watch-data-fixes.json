@@ -1,0 +1,26 @@
+{
+  "partial": { "iwc": "The list covers mainland China only", "bvlgari": "The list holds six shops" },
+  "exclude": [
+    { "id": "omegawatches:2000849", "reason": "Taiyuan shop placed 118 km away, in Qin County" },
+    { "id": "breitling:CN224529", "reason": "Tianjin shop placed 52 km from the city" },
+    { "id": "omegawatches:1000787", "reason": "5 Haise Road in Haikou placed 13 km from that address" },
+    { "id": "omegawatches:2000374", "reason": "Dalian shop placed in Jinhua, 1,100 km away" },
+    { "id": "omegawatches:2000387", "reason": "Dalian shop placed in Jinhua, 1,100 km away" },
+    { "id": "omegawatches:1118", "reason": "Jinan shop placed 67 km away, near Tai'an" },
+    { "id": "tag_heuer:5163113271289726124", "reason": "Lanzhou shop placed 340 km away, in Qingyang" },
+    { "id": "breitling:CN270146", "reason": "Foshan shop placed in Beijing" },
+    { "id": "tag_heuer:142151", "reason": "Shares one point with a shop in another mall" },
+    { "id": "tag_heuer:142152", "reason": "Shares one point with a shop in another mall" },
+    { "id": "cartier:9257147", "reason": "Terminal 2 shop placed on the Terminal 1 shop" },
+    { "id": "cartier:9250456", "reason": "Listed as closed every day" },
+    { "id": "cartier:9372590", "reason": "Marked as temporarily closed" },
+    { "id": "cartier:9288512", "reason": "Listed as closed every day" },
+    { "id": "cartier:9257141", "reason": "Marked as temporarily closed" },
+    { "id": "cartier:9257158", "reason": "Listed as closed every day" }
+  ],
+  "set": [
+    { "id": "omegawatches:2081376", "values": {"addr:city": "Phuket"}, "reason": "The point and the name are in Phuket, the city field says Bangkok" },
+    { "id": "omegawatches:101403", "values": {"addr:country": "SX"}, "reason": "The Netherlands Antilles no longer exist" },
+    { "id": "omegawatches:O1727518", "values": {"addr:country": "CW"}, "reason": "The Netherlands Antilles no longer exist" }
+  ]
+}

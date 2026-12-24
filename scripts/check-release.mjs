@@ -1,6 +1,6 @@
 /**
  * Fails when something that must not be published is in the sources or the build:
- * real brand names, private paths, keys, unknown hosts, unlisted licences.
+ * real brand names outside the open data, private paths, keys, unknown hosts, unlisted licences.
  */
 import { execFileSync } from 'node:child_process'
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
@@ -25,16 +25,19 @@ const SECRET = /(api[_-]?key|secret|password)\s*[:=]\s*['"][^'"]{8,}|gh[pousr]_[
 // Documentation may link anywhere.
 const HOSTS = new Set(['tiles.openfreemap.org', 'www.alltheplaces.xyz', 'example.com', '127.0.0.1',
   'www.w3.org', 'www.topografix.com', 'github.com', 'maplibre.invalid', 'maplibre.org', 'react.dev', 'wiki.openstreetmap.org'])
+/** The open watch data and what describes it. Only these may name real brands and link to their sites. */
+const OPEN_DATA = /^((public|dist)\/data\/watches\.geojson|scripts\/watch-data-fixes\.json|docs\/data\.md)$/
+const CONTACT = /[\w.+-]+@[\w-]+\.[a-z]{2,}|"(phone|email|opening_hours)"/i
 const TEXT = /\.(ts|tsx|js|mjs|json|geojson|css|html|md|svg|yml|txt)$/
 for (const file of [...tracked, ...built]) {
   if (!TEXT.test(file) || file === 'scripts/check-release.mjs' || file === 'package-lock.json') continue
   // Ashmore and Cartier Islands is a territory in the boundary file, not the jeweller.
   const text = readFileSync(file, 'utf8').replaceAll('Ashmore and Cartier Is.', '')
-  for (const [what, pattern] of [['real brand', REAL_BRANDS], ['private reference', PRIVATE], ['secret', SECRET]]) {
+  for (const [what, pattern] of [...(OPEN_DATA.test(file) ? [['contact detail', CONTACT]] : [['real brand', REAL_BRANDS]]), ['private reference', PRIVATE], ['secret', SECRET]]) {
     const hit = text.match(pattern)
     if (hit) failures.push(`${file}: ${what} "${hit[0].slice(0, 40)}"`)
   }
-  if (/^(src\/|public\/|dist\/.*\.(js|css|html)$|index\.html|vite\.config)/.test(file)) {
+  if (!OPEN_DATA.test(file) && /^(src\/|public\/|dist\/.*\.(js|css|html)$|index\.html|vite\.config)/.test(file)) {
     for (const [, host] of text.matchAll(/https?:\/\/([a-z0-9.-]+)/gi)) if (!HOSTS.has(host)) failures.push(`${file}: unknown host "${host}"`)
   }
 }

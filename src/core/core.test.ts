@@ -280,6 +280,21 @@ test('one All the Places file per brand: joined, with codes, null geometry and s
 test('CSV export defuses formulas but keeps negative numbers', () => {
   assert.equal(toCsv([['=1+1', 'a,b', -5]]), "'=1+1,\"a,b\",-5")
 })
+test('street names keep ordinals, drop words that name nothing, and do not shout', () => {
+  const name = (...addresses: string[]) => streetName(addresses.map((address) => place('A', 'X', { address })), 'X')
+  assert.equal(name('689 5th Avenue', '701 5th Avenue'), '5th Avenue')
+  assert.equal(name('The Mall', 'Shopping Centre'), null)
+  assert.equal(name('OCEAN CENTRE HARBOUR CITY'), 'Ocean Centre Harbour City')
+})
+test('the open watch data is clean and carries no contact details', () => {
+  const text = readFileSync('public/data/watches.geojson', 'utf8')
+  const { places, issues } = read('watches.geojson', text)
+  assert.deepEqual(issues, [])
+  assert.ok(places.length > 1000 && places.every((p) => p.city && p.country))
+  assert.doesNotMatch(text, /phone|opening_hours|[\w.]+@[\w-]+\./)
+  assert.ok(buildStreets(places).length > 50)
+  assert.equal(new Set(places.map((p) => p.brand)).size, 4)
+})
 test('the shipped demo is clean', () => {
   for (const year of [2025, 2026]) {
     const { places, issues } = read('demo.geojson', readFileSync(`public/data/demo-${year}.geojson`, 'utf8'))

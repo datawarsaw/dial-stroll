@@ -30,11 +30,16 @@ const VIEWS = [
 type View = (typeof VIEWS)[number][0]
 const NONE: never[] = []
 
-async function loadDemo(year: 2025 | 2026): Promise<Dataset> {
-  const response = await fetch(new URL(`data/demo-${year}.geojson`, document.baseURI))
-  if (!response.ok) throw new Error(`The demo data did not load (status ${response.status}).`)
-  const table = readTable('demo.geojson', await response.text())
-  return { name: `Demo ${year}`, synthetic: true, places: importTable(table, tableMapping(table)).places }
+async function loadBundled(file: string, name: string, bundled: Dataset['bundled']): Promise<Dataset> {
+  const response = await fetch(new URL(`data/${file}`, document.baseURI))
+  if (!response.ok) throw new Error(`The data did not load (status ${response.status}).`)
+  const table = readTable(file, await response.text())
+  return { name, bundled, places: importTable(table, tableMapping(table)).places }
+}
+/** The invented example has two dates, so it can also show changes. */
+const BUNDLED = {
+  open: () => Promise.all([loadBundled('watches.geojson', 'Four watch brands', 'open'), null]),
+  example: () => Promise.all([loadBundled('demo-2026.geojson', 'Example 2026', 'example'), loadBundled('demo-2025.geojson', 'Example 2025', 'example')]),
 }
 
 /** View and focus brand live in the address, so a link opens the same question. Data never does. */
@@ -48,14 +53,14 @@ export function App() {
   // Kept so that an earlier snapshot of the same data gets the same brand names.
   const [renames, setRenames] = useState<Renames>({})
   const [failure, setFailure] = useState('')
-  const demo = () => Promise.all([loadDemo(2026), loadDemo(2025)])
+  const openBundled = (which: keyof typeof BUNDLED) => BUNDLED[which]()
     .then(([now, then]) => { setCurrent(now); setEarlier(then); setLoads((n) => n + 1) })
     .catch((error: Error) => setFailure(error.message))
-  useEffect(() => { void demo() }, [])
+  useEffect(() => { void openBundled(fromAddress.get('data') === 'example' ? 'example' : 'open') }, [])
   if (failure) return <main className="blank"><p>{failure} Reload the page to try again.</p></main>
   if (!current) return <main className="blank"><p>Loading the atlas</p></main>
   return (
-    <Workspace key={loads} current={current} earlier={earlier} renames={renames} onRename={setRenames} onDemo={() => void demo()}
+    <Workspace key={loads} current={current} earlier={earlier} renames={renames} onRename={setRenames} onBundled={(which) => void openBundled(which)}
       onLoad={(dataset, as) => {
         if (as === 'earlier') setEarlier(dataset)
         // An earlier snapshot of other data would compare two unrelated files.
@@ -64,9 +69,9 @@ export function App() {
   )
 }
 
-interface WorkspaceProps { current: Dataset; earlier: Dataset | null; renames: Renames; onRename: (r: Renames) => void; onLoad: (d: Dataset, as: 'current' | 'earlier') => void; onDemo: () => void }
+interface WorkspaceProps { current: Dataset; earlier: Dataset | null; renames: Renames; onRename: (r: Renames) => void; onLoad: (d: Dataset, as: 'current' | 'earlier') => void; onBundled: (which: 'open' | 'example') => void }
 
-function Workspace({ current, earlier, renames, onRename, onLoad, onDemo }: WorkspaceProps) {
+function Workspace({ current, earlier, renames, onRename, onLoad, onBundled }: WorkspaceProps) {
   const totals = useMemo(() => {
     const map = new Map<string, number>()
     for (const { brand } of current.places) map.set(brand, (map.get(brand) ?? 0) + 1)
@@ -101,13 +106,13 @@ function Workspace({ current, earlier, renames, onRename, onLoad, onDemo }: Work
   const [notice, setNotice] = useState('')
   const [zoom, setZoom] = useState(1.7)
   const [camera, setCamera] = useState<Camera | null>(() => {
-    const box = current.synthetic ? null : bounds(current.places.map((p) => p.at))
+    const box = current.bundled ? null : bounds(current.places.map((p) => p.at))
     return box && { box }
   })
 
   useEffect(() => {
-    history.replaceState(null, '', `#${new URLSearchParams({ view, brand: focus })}`)
-  }, [view, focus])
+    history.replaceState(null, '', `#${new URLSearchParams({ view, brand: focus, ...(current.bundled === 'example' && { data: 'example' }) })}`)
+  }, [view, focus, current])
   useEffect(() => {
     if (!placing) return
     const stop = (e: KeyboardEvent) => { if (e.key === 'Escape') setPlacing(false) }
@@ -241,14 +246,14 @@ function Workspace({ current, earlier, renames, onRename, onLoad, onDemo }: Work
   return (
     <div className="app">
       <header className="top">
-        <h1>Watch Atlas <span>Open</span></h1>
-        <label className="brand">Your brand
+        <h1>Dial <span>Stroll</span></h1>
+        <label className="brand">Highlight
           <select name="brand" value={focus} onChange={(e) => { setFocus(e.target.value); setPair(null); setOpenGap(null) }}>
             {brands.map((b) => <option key={b}>{b}</option>)}
           </select>
         </label>
         <button className="data" onClick={() => setDataOpen(true)}>
-          <strong>{current.name}</strong><span>{current.synthetic ? 'fictional, open your own' : `${count(current.places.length, 'place')}, change`}</span>
+          <strong>{current.name}</strong><span>{current.bundled === 'example' ? 'fictional, open your own' : current.bundled ? 'open your own data' : `${count(current.places.length, 'place')}, change`}</span>
         </button>
       </header>
 
@@ -282,7 +287,7 @@ function Workspace({ current, earlier, renames, onRename, onLoad, onDemo }: Work
           </div>
         )}
         {view === 'explore' && (
-          <ExploreView shown={shown} brands={brandRows} plan={dial} selected={selected} focus={focus} unit={unit} areas={shownAreas} open={openArea}
+          <ExploreView shown={shown} brands={brandRows} plan={dial} selected={selected} focus={focus} unit={unit} areas={shownAreas} open={openArea} openData={current.bundled === 'open'}
             onOpen={(area) => { setOpenArea(area?.key ?? null); if (area) showCity(area) }} onPlace={showPlace} onClear={() => setSelected(new Set())}
             onToggle={(brand) => { const next = new Set(selected); if (!next.delete(brand)) next.add(brand); setSelected(next); setSheet([]) }} />
         )}
@@ -297,7 +302,7 @@ function Workspace({ current, earlier, renames, onRename, onLoad, onDemo }: Work
             onActive={(id) => { setActiveSite(id); const s = sites.find((x) => x.id === id); if (s) setCamera({ at: s.at, zoom: Math.max(zoom, 11) }) }}
             onRemove={(id) => { setSites(sites.filter((s) => s.id !== id)); if (activeSite === id) setActiveSite(null) }} />
         )}
-        {view === 'changes' && <ChangesView report={changes} focus={focus} onPlace={showPlace} onAdd={() => setDataOpen(true)} />}
+        {view === 'changes' && <ChangesView report={changes} focus={focus} onPlace={showPlace} onAdd={() => setDataOpen(true)} onExample={current.bundled ? () => onBundled('example') : undefined} />}
       </main>
 
       <section className="stage" aria-label="Map">
@@ -315,7 +320,7 @@ function Workspace({ current, earlier, renames, onRename, onLoad, onDemo }: Work
         {sheet.length > 0 && <PlaceSheet places={sheet} focus={focus} onClose={() => setSheet([])} onPick={(p) => setSheet([p])} />}
       </section>
       {dataOpen && <DataDialog current={current} earlier={earlier} renames={renames} onRename={onRename} onClose={() => setDataOpen(false)}
-        onDemo={() => { setDataOpen(false); onDemo() }} onLoad={(d, as) => { setDataOpen(false); onLoad(d, as) }} />}
+        onBundled={(which) => { setDataOpen(false); onBundled(which) }} onLoad={(d, as) => { setDataOpen(false); onLoad(d, as) }} />}
     </div>
   )
 }

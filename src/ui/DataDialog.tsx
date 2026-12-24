@@ -22,11 +22,11 @@ interface Props {
   renames: Renames
   onRename: (renames: Renames) => void
   onLoad: (dataset: Dataset, as: 'current' | 'earlier') => void
-  onDemo: () => void
+  onBundled: (which: 'open' | 'example') => void
   onClose: () => void
 }
 
-export function DataDialog({ current, earlier, renames, onRename, onLoad, onDemo, onClose }: Props) {
+export function DataDialog({ current, earlier, renames, onRename, onLoad, onBundled, onClose }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   const [file, setFile] = useState<{ name: string; table: Table } | null>(null)
   const [mapping, setMapping] = useState<Mapping>({})
@@ -67,13 +67,13 @@ export function DataDialog({ current, earlier, renames, onRename, onLoad, onDemo
   const rename = (changes: Renames) => onRename({ ...renames, ...changes })
   const errors = result?.issues.filter((i) => i.level === 'error') ?? []
   const warnings = result?.issues.filter((i) => i.level === 'warning') ?? []
-  const load = (as: 'current' | 'earlier') => onLoad({ name: file!.name, synthetic: false, places: renameBrands(result!.places, renames) }, as)
+  const load = (as: 'current' | 'earlier') => onLoad({ name: file!.name, places: renameBrands(result!.places, renames) }, as)
 
   return (
     <dialog ref={dialog} onClose={onClose} onClick={(e) => { if (e.target === e.currentTarget) dialog.current?.close() }} aria-labelledby="data-title">
       <div className="body">
       <header><h1 id="data-title">Data</h1><button className="close" aria-label="Close" onClick={() => dialog.current?.close()}>×</button></header>
-      <p>Open: <strong>{current.name}</strong>, {count(current.places.length, 'place')}.{earlier && <> Compared with <strong>{earlier.name}</strong>, {count(earlier.places.length, 'place')}.</>}</p>
+      <p>Open: <strong>{current.name}</strong>, {count(current.places.length, 'place')}.{current.bundled === 'open' && <> Collected by <a href="https://www.alltheplaces.xyz/" target="_blank" rel="noreferrer noopener">All the Places</a> on 19 December 2026 and released under CC0. Not affiliated with any of the brands.</>}{earlier && <> Compared with <strong>{earlier.name}</strong>, {count(earlier.places.length, 'place')}.</>}</p>
       <label className={over ? 'drop over' : 'drop'}
         onDragOver={(e) => { e.preventDefault(); setOver(true) }} onDragLeave={() => setOver(false)}
         onDrop={(e) => { e.preventDefault(); setOver(false); void read(e.dataTransfer.files) }}>
@@ -160,7 +160,8 @@ export function DataDialog({ current, earlier, renames, onRename, onLoad, onDemo
         <button className="link" onClick={() => download('template.csv', TEMPLATE, 'text/csv')}>Get a CSV template</button>
         <button className="link" onClick={() => download('places.geojson', toGeoJson(current.places), 'application/geo+json')}>Save open data as GeoJSON</button>
         {import.meta.env.PROD && <a href="./third-party-licences.txt" target="_blank" rel="noreferrer">Licences</a>}
-        {!current.synthetic && <button className="link" onClick={onDemo}>Go back to the demo</button>}
+        {current.bundled !== 'open' && <button className="link" onClick={() => onBundled('open')}>Go back to the open watch data</button>}
+        {current.bundled !== 'example' && <button className="link" onClick={() => onBundled('example')}>Open the invented example with two dates</button>}
       </footer>
       </div>
     </dialog>

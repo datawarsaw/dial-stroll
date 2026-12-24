@@ -29,7 +29,7 @@ test.beforeEach(async ({ page }) => {
   await page.route(/^https?:\/\/(?!127\.0\.0\.1)/, (route) => { outside.push(route.request().url()); return route.abort() })
   page.on('console', (m) => { if (m.type() === 'error') problems.push(m.text()) })
   page.on('pageerror', (e) => problems.push(e.message))
-  await page.goto('/')
+  await page.goto('/#data=example')
   await settle(page)
 })
 test.afterEach(() => { expect(problems).toEqual([]) })
@@ -54,6 +54,20 @@ test('a street opens with its walk, and the walk can be saved', async ({ page })
   await expect(page.getByTestId('gaps')).toContainText(/streets? without/)
   await page.getByRole('button', { name: 'Cities', exact: true }).click()
   await expect(page.getByTestId('gaps')).toContainText(/cit(y|ies) without/)
+})
+
+test('opens on the open watch data, and can switch to the example', async ({ page }) => {
+  await page.goto('about:blank')
+  await page.goto('/')
+  await settle(page)
+  await expect(page.locator('main')).toContainText('Only 4 brands have an open list')
+  await expect(page.getByTestId('shown')).toHaveText(/^1,?\d{3} places, \d\d streets$/)
+  await expect(page.locator('ul.rows')).toContainText('Ginza')
+  expect(outside).toEqual([])
+  await page.getByRole('button', { name: 'Changes' }).click()
+  await page.getByRole('button', { name: 'See it with an invented example' }).click()
+  await settle(page)
+  expect(page.url()).toContain('data=example')
 })
 
 test('a brand filter changes list and map together', async ({ page }) => {
@@ -88,7 +102,7 @@ test('white space: ranking, its test, then a site', async ({ page }) => {
   await page.getByRole('button', { name: 'White space' }).click()
   await expect(page.getByTestId('ranking-test')).toContainText('A coin toss')
   const before = await page.getByTestId('gaps').innerText()
-  await page.getByLabel('Your brand').selectOption('Kestrane')
+  await page.getByLabel('Highlight').selectOption('Kestrane')
   await expect(page.getByTestId('gaps')).not.toHaveText(before)
   await page.locator('ol.rows > li > button').first().click()
   await page.getByRole('button', { name: 'Try a site here' }).click()
@@ -138,13 +152,13 @@ test('keyboard alone: a place, a pair of brands and a new site', async ({ page }
   await expect(page.locator('dialog')).toHaveCount(0)
 })
 
-test('changes compares the two demo snapshots', async ({ page }) => {
+test('changes compares the two example snapshots', async ({ page }) => {
   await page.getByRole('button', { name: 'Changes' }).click()
   await expect(page.getByTestId('changes')).toHaveText(/^[1-9]\d* added, [1-9]\d* removed, [1-9]\d* moved$/)
 })
 
 test('own file: errors are named, and every view follows the new data', async ({ page }) => {
-  await page.getByRole('button', { name: /Demo 2026/ }).click()
+  await page.getByRole('button', { name: /Example 2026/ }).click()
   const csv = [
     'id;marka;miasto;kraj;szerokość;długość', 'a1;Alfa;Warszawa;Polska;52,2297;21,0122', 'b1;Beta;Warszawa;Polska;52,2297;21,0122',
     'b2;Beta;Kraków;Polska;50,0614;19,9366', 'b2;Beta;Gdańsk;Polska;54,3520;18,6466', 'c1;Alfa;Lublin;Polska;95;22,5', 'x;<img src=x onerror=alert(1)>;Kraków;Polska;50,0615;19,9367',
@@ -170,7 +184,7 @@ test('own file: errors are named, and every view follows the new data', async ({
 
   await page.getByRole('button', { name: 'White space' }).click()
   await page.getByRole('slider').fill('1')
-  await page.getByLabel('Your brand').selectOption('Alfa')
+  await page.getByLabel('Highlight').selectOption('Alfa')
   await expect(page.getByTestId('gaps')).toHaveText('1 city without Alfa')
   await expect(page.getByTestId('ranking-test')).toContainText('Too little data')
   await page.getByRole('button', { name: 'Changes' }).click()
@@ -178,7 +192,7 @@ test('own file: errors are named, and every view follows the new data', async ({
 })
 
 test('several files at once: one per brand', async ({ page }) => {
-  await page.getByRole('button', { name: /Demo 2026/ }).click()
+  await page.getByRole('button', { name: /Example 2026/ }).click()
   const file = (brand: string, lng: number) => ({
     name: `${brand}.geojson`, mimeType: 'application/geo+json',
     buffer: Buffer.from(JSON.stringify({ type: 'FeatureCollection', features: [{ type: 'Feature', id: brand, geometry: { type: 'Point', coordinates: [lng, 52.2] }, properties: { brand, 'addr:city': 'Warszawa', 'addr:country': 'PL' } }] })),
