@@ -1,5 +1,5 @@
 import { useDeferredValue, useEffect, useMemo, useState } from 'react'
-import { buildAffinity } from './core/affinity.ts'
+import { buildAffinity, closestBrand } from './core/affinity.ts'
 import { compareSnapshots } from './core/changes.ts'
 import { buildCities, fold, type City } from './core/cities.ts'
 import { assignPositions } from './core/dial.ts'
@@ -12,7 +12,7 @@ import { AtlasMap, type Camera, type Mark } from './map/AtlasMap.tsx'
 import type { Basemap } from './map/basemap.ts'
 import { densityCells, resolutionForZoom } from './map/density.ts'
 import { dialId, pinId } from './map/icons.ts'
-import type { Renames } from './core/brands.ts'
+import { alignSpelling, type Renames } from './core/brands.ts'
 import { DataDialog } from './ui/DataDialog.tsx'
 import { count } from './ui/format.ts'
 import { PlaceSheet } from './ui/PlaceSheet.tsx'
@@ -128,25 +128,18 @@ function Workspace({ current, earlier, renames, onRename, onLoad, onDemo }: Work
   const cityless = useMemo(() => current.places.filter((p) => p.brand === focus && !p.city).length, [current, focus])
   const affinity = useMemo(() => buildAffinity(inCountry, brands), [inCountry, brands])
   const reports = useMemo(() => sites.map((s) => ({ ...s, report: reportSite(s.at, radius, focus, current.places, allCities) })), [sites, radius, focus, current, allCities])
+  const past = useMemo(() => (earlier ? alignSpelling(earlier.places, current.places) : null), [earlier, current])
   const changes = useMemo(() => {
-    if (!earlier) return null
+    if (!past) return null
     const only = (places: Place[]) => (country ? places.filter((p) => p.country === country) : places)
-    return compareSnapshots(only(earlier.places), only(current.places))
-  }, [earlier, current, country])
+    return compareSnapshots(only(past), only(current.places))
+  }, [past, current, country])
 
   const activePair = useMemo((): [string, string] | null => {
     if (pair && pair[0] !== pair[1]) return pair
-    const f = brands.indexOf(focus)
-    let best = -1
-    let partner = ''
-    brands.forEach((brand, b) => {
-      if (b === f) return
-      const both = affinity.shared[f]?.[b] ?? 0
-      const value = both / Math.max(1, affinity.reach[f] + affinity.reach[b] - both)
-      if (value > best) { best = value; partner = brand }
-    })
+    const partner = closestBrand(affinity, focus)
     return partner ? [focus, partner] : null
-  }, [pair, brands, focus, affinity])
+  }, [pair, focus, affinity])
 
   const cityDial = (city: City, text: string): string => {
     const present = Array.from({ length: dial.size }, () => 0)

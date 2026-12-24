@@ -1,5 +1,5 @@
 import { useState, type KeyboardEvent } from 'react'
-import { orderBySimilarity, similarity, type Affinity } from '../core/affinity.ts'
+import { closestBrand, orderBySimilarity, similarity, type Affinity } from '../core/affinity.ts'
 import type { City } from '../core/cities.ts'
 import { monogram } from '../core/dial.ts'
 import { count, percent } from '../ui/format.ts'
@@ -31,22 +31,24 @@ export function OverlapView({ affinity: all, focus, pair, cities, onPair, onCity
     event.currentTarget.querySelector<HTMLElement>(`[data-cell="${row},${column}"]`)?.focus()
   }
   const total = all.brands.length
+  const nearest = closestBrand(all, focus)
+  // Always shown, however small: your brand, its nearest neighbour and the pair being looked at.
+  const first = new Set([focus, nearest, ...(pair ?? [])])
   const kept = total <= SHOWN ? all.brands.map((_, i) => i)
-    : all.brands.map((_, i) => i).sort((x, y) => Number(all.brands[y] === focus) - Number(all.brands[x] === focus) || all.reach[y] - all.reach[x]).slice(0, SHOWN)
+    : all.brands.map((_, i) => i).sort((x, y) => Number(first.has(all.brands[y])) - Number(first.has(all.brands[x])) || all.reach[y] - all.reach[x]).slice(0, SHOWN)
   const affinity: Affinity = { brands: kept.map((i) => all.brands[i]), reach: kept.map((i) => all.reach[i]), shared: kept.map((i) => kept.map((j) => all.shared[i][j])) }
   const { brands } = affinity
   const f = Math.max(0, brands.indexOf(focus))
   const order = orderBySimilarity(affinity, f)
   const max = Math.max(0.01, ...order.flatMap((a) => order.filter((b) => b !== a).map((b) => similarity(affinity, a, b))))
-  const closest = order.filter((b) => b !== f).sort((a, b) => similarity(affinity, f, b) - similarity(affinity, f, a))
-  const [a, b] = pair ?? [focus, brands[closest[0]]]
+  const [a, b] = pair ?? [focus, nearest ?? focus]
   const shared = cities.filter((c) => c.counts.has(a) && c.counts.has(b))
   const onlyA = cities.filter((c) => c.counts.has(a) && !c.counts.has(b)).length
   const onlyB = cities.filter((c) => !c.counts.has(a) && c.counts.has(b)).length
   if (brands.length < 2) return <p className="note">This view compares brands. The dataset has only one.</p>
   return (
     <>
-      <p className="lead">{focus} overlaps most with {brands[closest[0]]}</p>
+      <p className="lead">{focus} overlaps most with {nearest}</p>
       <p className="note">Each square is the number of cities two brands share, divided by the cities either is in. Darker means they turn up together more. Pick a square to see those cities.{total > SHOWN && ` The ${SHOWN} brands in the most cities are shown, out of ${total}.`}</p>
       <div className="matrix" role="grid" onKeyDown={move} aria-label="Shared cities by pair of brands" style={{ gridTemplateColumns: `minmax(4.5rem,auto) repeat(${order.length}, minmax(24px, 1fr))` }}>
         <div role="row">

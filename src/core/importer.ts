@@ -51,16 +51,19 @@ export function guessMapping(columns: readonly string[]): Mapping {
 }
 
 /** RFC 4180 reader: quoted fields, doubled quotes, line breaks in quotes. */
-export function parseCsv(text: string): string[][] {
+export function parseCsv(text: string): Array<{ cells: string[]; line: number }> {
   const input = text.replace(/^\uFEFF/, '')
   const firstLine = input.slice(0, input.search(/[\r\n]|$/))
   const delimiter = [',', ';', '\t'].map((d) => ({ d, n: firstLine.split(d).length })).sort((a, b) => b.n - a.n)[0].d
-  const rows: string[][] = []
+  const rows: Array<{ cells: string[]; line: number }> = []
+  let line = 1
+  let start = 1
   let row: string[] = []
   let cell = ''
   let quoted = false
   for (let i = 0; i < input.length; i += 1) {
     const c = input[i]
+    if (c === '\n' || (c === '\r' && input[i + 1] !== '\n')) line += 1
     if (quoted) {
       if (c !== '"') cell += c
       else if (input[i + 1] === '"') { cell += '"'; i += 1 }
@@ -68,15 +71,16 @@ export function parseCsv(text: string): string[][] {
     } else if (c === '"' && cell === '') quoted = true
     else if (c === delimiter) { row.push(cell); cell = '' }
     else if (c === '\n' || c === '\r') {
-      if (c === '\r' && input[i + 1] === '\n') i += 1
+      if (c === '\r' && input[i + 1] === '\n') { i += 1; line += 1 }
       row.push(cell)
-      rows.push(row)
+      rows.push({ cells: row, line: start })
+      start = line
       row = []
       cell = ''
     } else cell += c
   }
   if (quoted) throw new Error('A quoted field is never closed. Check the file for a stray quotation mark.')
-  if (cell !== '' || row.length > 0) { row.push(cell); rows.push(row) }
+  if (cell !== '' || row.length > 0) { row.push(cell); rows.push({ cells: row, line: start }) }
   return rows
 }
 
@@ -100,7 +104,7 @@ export function readTable(fileName: string, text: string): Table {
     if (rows.some((r) => r.id !== undefined)) columns.add('id')
     return { kind: 'geojson', columns: [...columns, '$lng', '$lat'], rows }
   }
-  const filled = parseCsv(text).map((cells, line) => ({ cells, line })).filter((r) => r.cells.some((value) => value.trim() !== ''))
+  const filled = parseCsv(text).filter((r) => r.cells.some((value) => value.trim() !== ''))
   const [first, ...body] = filled
   const header = first?.cells
   if (!header || body.length === 0) throw new Error('This file has no data rows.')
@@ -113,12 +117,12 @@ export function readTable(fileName: string, text: string): Table {
   })
   return {
     kind: 'csv', columns,
-    // Empty lines are skipped but still counted, so a row number matches the file.
-    origins: body.map(({ line }) => ({ file: '', index: line - 1 })),
+    // The line in the file, whatever empty lines or line breaks inside quotes come before it.
+    origins: body.map(({ line }) => ({ file: '', index: line - 2 })),
     rows: body.map(({ cells }): Row => {
       const row = Object.fromEntries(columns.map((c, i) => [c, cells[i] ?? '']))
       // More values than columns means something shifted, so no value in the row can be trusted.
-      if (cells.slice(columns.length).some((c) => c.trim() !== '')) row.$cells = String(cells.length)
+      if (cells.length > columns.length) row.$cells = String(cells.length)
       return row
     }),
   }

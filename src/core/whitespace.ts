@@ -93,8 +93,9 @@ export function backtest(cities: readonly City[], brands: readonly string[], foc
   const step = Math.max(1, Math.ceil((present.length * absent.length) / MAX_PAIRS))
   let wins = 0
   let pairs = 0
-  for (const p of present) {
-    for (let i = pairs % step; i < absent.length; i += step) {
+  for (const [k, p] of present.entries()) {
+    // Each city starts somewhere else, so the order of the file cannot leave a group out.
+    for (let i = (Math.imul(k, 2654435761) >>> 8) % step; i < absent.length; i += step) {
       const n = absent[i]
       let lead = 0
       for (let b = 0; b < brands.length; b += 1) {

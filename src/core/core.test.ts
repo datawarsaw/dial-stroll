@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
-import { buildAffinity, orderBySimilarity, similarity } from './affinity.ts'
+import { buildAffinity, closestBrand, orderBySimilarity, similarity } from './affinity.ts'
 import { compareSnapshots } from './changes.ts'
 import { buildCities, cityKey, fold } from './cities.ts'
-import { formatsOfOneChain, renameBrands } from './brands.ts'
+import { alignSpelling, formatsOfOneChain, renameBrands } from './brands.ts'
 import { assignPositions, MAX_POSITIONS, monogram } from './dial.ts'
 import { bounds, centre, circleRing, distanceKm } from './geo.ts'
 import { cityFromAddress, countryName, importTable, joinTables, parseCsv, readTable, summarise, tableMapping, toCsv, toGeoJson } from './importer.ts'
@@ -94,6 +94,22 @@ test('identical cities cannot be told apart, so the backtest says 0.5', () => {
   assert.equal(result.auc, 0.5)
   assert.equal(result.baselineAuc, 0.5)
 })
+test('sampling a large file does not depend on the order of its cities', () => {
+  const cities = (reverse: boolean) => {
+    const rest = Array.from({ length: 800 }, (_, i) => place(i % 2 ? 'A' : 'B', `n${i}`))
+    return buildCities([...Array.from({ length: 800 }, (_, i) => [place('F', `p${i}`), place('A', `p${i}`)]).flat(), ...(reverse ? rest.reverse() : rest)])
+  }
+  for (const reverse of [false, true]) near(backtest(cities(reverse), ['A', 'B', 'F'], 'F')!.auc, 0.75, 0.01)
+})
+test('the closest brand is found however few cities it has', () => {
+  const affinity = buildAffinity(buildCities([place('A', 'x'), place('Z', 'x'), ...['y', 't'].flatMap((c) => [place('B', c), place('C', c)])]), ['A', 'B', 'C', 'Z'])
+  assert.equal(closestBrand(affinity, 'A'), 'Z')
+  assert.equal(closestBrand(buildAffinity([], ['A']), 'A'), null)
+})
+test('snapshots with another spelling are compared as one', () => {
+  const now = [place('Alfa', 'c', { country: 'Poland' })]
+  assert.deepEqual(alignSpelling([place('ALFA', 'c', { country: 'POLAND' })], now).map((p) => [p.brand, p.country]), [['Alfa', 'Poland']])
+})
 test('the backtest stays silent on small data', () => {
   assert.equal(backtest(buildCities([place('A', '1'), place('B', '1')]), ['A', 'B'], 'A'), null)
 })
@@ -147,7 +163,7 @@ test('dial positions are alphabetical, stable and capped', () => {
 })
 
 test('CSV: quotes, semicolons, line breaks and a byte order mark', () => {
-  assert.deepEqual(parseCsv('\uFEFFa;b\r\n"x;1";"say ""hi""\nthere"\r\n'), [['a', 'b'], ['x;1', 'say "hi"\nthere']])
+  assert.deepEqual(parseCsv('\uFEFFa;b\r\n"x;1";"say ""hi""\nthere"\r\n'), [{ cells: ['a', 'b'], line: 1 }, { cells: ['x;1', 'say "hi"\nthere'], line: 2 }])
   assert.throws(() => parseCsv('a,b\n"open,1'), /never closed/)
 })
 const read = (name: string, text: string) => { const table = readTable(name, text); return importTable(table, tableMapping(table)) }
@@ -170,6 +186,7 @@ test('a decimal comma that shifts the columns is caught, and repeated headers st
   const { places, issues } = read('x.csv', 'id,brand,city,lng,lat\n1,A,Warsaw,21,01,52,22\n2,A,Warsaw,21.01,52.22')
   assert.deepEqual(places.map((p) => p.id), ['2'])
   assert.match(issues[0].message, /7 values for 5 columns/)
+  assert.equal(read('x.csv', 'id,brand,lng,lat,city\n1,A,21,5,52,').places.length, 0)
   assert.deepEqual(readTable('x.csv', 'brand,brand,lng,lat\nA,B,1,1').columns, ['brand', 'brand (2)', 'lng', 'lat'])
 })
 test('one country and one brand per spelling, whatever the row order', () => {
@@ -177,6 +194,8 @@ test('one country and one brand per spelling, whatever the row order', () => {
   assert.deepEqual(places.map((p) => [p.brand, p.country]), [['Alfa', 'Poland'], ['Alfa', 'Poland'], ['Beta', 'Poland']])
 })
 test('row numbers match the file when it has empty lines', () => {
+  assert.equal(read('x.csv', 'id,brand,lng,lat,city\n1,A,1,2,"Two\nLines"\n2,B,x,95,').issues.at(-1)!.row, 4)
+  assert.equal(read('x.csv', 'id,brand,lng,lat\r\n1,A,1,2\r\n2,B,x,95').issues.at(-1)!.row, 3)
   assert.equal(read('x.csv', 'id,brand,lng,lat\n\n1,A,NaN,1').issues[0].row, 3)
 })
 test('inherited properties and malformed features are not data', () => {

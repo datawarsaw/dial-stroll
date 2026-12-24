@@ -21,8 +21,10 @@ const built = existsSync('dist') ? walk('dist') : (failures.push('dist is missin
 const REAL_BRANDS = /\b(rolex|omega watches|cartier|patek|audemars|vacheron|jaeger-?lecoultre|panerai|breitling|tag heuer|hublot|grand seiko|richard mille)\b/i
 const PRIVATE = /[A-Z]:\\(AI|Users)\\|pages\.dev|maptiler|notion\.(so|com)|linear\.app/i
 const SECRET = /(api[_-]?key|secret|password)\s*[:=]\s*['"][^'"]{8,}|gh[pousr]_[A-Za-z0-9]{20,}|-----BEGIN [A-Z ]*PRIVATE KEY/i
-// Hosts the app may name. Documentation may link anywhere.
-const HOSTS = new Set(['tiles.openfreemap.org', 'www.alltheplaces.xyz', 'example.com', '127.0.0.1'])
+// Hosts the app may name. The second line is only text inside libraries: namespaces, help links, examples.
+// Documentation may link anywhere.
+const HOSTS = new Set(['tiles.openfreemap.org', 'www.alltheplaces.xyz', 'example.com', '127.0.0.1',
+  'www.w3.org', 'github.com', 'maplibre.invalid', 'maplibre.org', 'react.dev', 'wiki.openstreetmap.org'])
 const TEXT = /\.(ts|tsx|js|mjs|json|geojson|css|html|md|svg|yml|txt)$/
 for (const file of [...tracked, ...built]) {
   if (!TEXT.test(file) || file === 'scripts/check-release.mjs' || file === 'package-lock.json') continue
@@ -32,7 +34,7 @@ for (const file of [...tracked, ...built]) {
     const hit = text.match(pattern)
     if (hit) failures.push(`${file}: ${what} "${hit[0].slice(0, 40)}"`)
   }
-  if (/^(src\/|index\.html|vite\.config)/.test(file)) {
+  if (/^(src\/|public\/|dist\/.*\.(js|css|html)$|index\.html|vite\.config)/.test(file)) {
     for (const [, host] of text.matchAll(/https?:\/\/([a-z0-9.-]+)/gi)) if (!HOSTS.has(host)) failures.push(`${file}: unknown host "${host}"`)
   }
 }
