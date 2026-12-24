@@ -3,10 +3,10 @@ import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { buildAffinity, orderBySimilarity, similarity } from './affinity.ts'
 import { compareSnapshots } from './changes.ts'
-import { buildCities, fold } from './cities.ts'
+import { buildCities, cityKey, fold } from './cities.ts'
 import { assignPositions, MAX_POSITIONS, monogram } from './dial.ts'
 import { bounds, centre, circleRing, distanceKm } from './geo.ts'
-import { importTable, parseCsv, readTable, tableMapping, toCsv, toGeoJson } from './importer.ts'
+import { countryName, importTable, joinTables, parseCsv, readTable, tableMapping, toCsv, toGeoJson } from './importer.ts'
 import { reportSite } from './scenario.ts'
 import type { Place } from './types.ts'
 import { auc, backtest, findWhitespace } from './whitespace.ts'
@@ -32,7 +32,8 @@ test('circle: every vertex lies on the radius', () => {
   for (const vertex of circleRing([179.99, 60], 10)) near(distanceKm([179.99, 60], vertex), 10, 1e-6)
 })
 test('city names fold case, accents and qualifiers', () => {
-  for (const name of ['MILANO', 'Milano (MI)', ' milano ']) assert.equal(fold(name), 'milano')
+  for (const city of ['MILANO', 'Milano (MI)', ' milano ']) assert.equal(cityKey({ city, country: 'Italy' }), 'italy|milano')
+  assert.notEqual(cityKey({ city: 'X', country: 'Korea (North)' }), cityKey({ city: 'X', country: 'Korea (South)' }))
   assert.equal(fold('Łódź'), 'lodz')
   assert.equal(fold('東京'), '東京')
   const cities = buildCities([place('A', 'Zürich'), place('B', 'ZURICH'), place('A', '')])
@@ -67,21 +68,30 @@ test('AUC: perfect, reversed, tied', () => {
   assert.equal(auc([0], [1]), 0)
   assert.equal(auc([1, 1], [1]), 0.5)
 })
-test('the held-out weights equal a full recount without the city', () => {
+test('the backtest equals a full recount without each pair', () => {
   const places: Place[] = []
   const has = (n: number, p: number) => (n * 7919) % 100 < p
   for (let i = 0; i < 40; i += 1) ['A', 'B', 'C', 'D'].forEach((b, k) => { if (has(i + k * 13 + 1, 50)) places.push(place(b, `c${i}`)) })
   const cities = buildCities(places)
   const brands = ['A', 'B', 'C', 'D']
-  const slow = { present: [] as number[], absent: [] as number[] }
-  for (const city of cities) {
-    if ([...city.counts.keys()].every((b) => b === 'A')) continue
-    const rest = buildAffinity(cities.filter((c) => c !== city), brands)
-    const w = brands.map((_, b) => (b ? similarity(rest, 0, b) : 0))
-    const score = brands.reduce((s, b, i) => s + (city.counts.has(b) ? w[i] : 0), 0) / w.reduce((a, b) => a + b, 0)
-    slow[city.counts.has('A') ? 'present' : 'absent'].push(score)
+  const scored = cities.filter((c) => [...c.counts.keys()].some((b) => b !== 'A'))
+  let wins = 0
+  let pairs = 0
+  for (const p of scored.filter((c) => c.counts.has('A'))) for (const n of scored.filter((c) => !c.counts.has('A'))) {
+    const rest = buildAffinity(cities.filter((c) => c !== p && c !== n), brands)
+    const score = (c: typeof p) => brands.reduce((s, b, i) => s + (i && c.counts.has(b) ? similarity(rest, 0, i) : 0), 0)
+    const lead = score(p) - score(n)
+    wins += Math.abs(lead) < 1e-12 ? 0.5 : lead > 0 ? 1 : 0
+    pairs += 1
   }
-  near(backtest(cities, brands, 'A')!.auc, auc(slow.present, slow.absent), 0.02)
+  near(backtest(cities, brands, 'A')!.auc, wins / pairs, 1e-12)
+})
+test('identical cities cannot be told apart, so the backtest says 0.5', () => {
+  const places: Place[] = []
+  for (let i = 0; i < 20; i += 1) { places.push(place('B', `c${i}`)); if (i < 10) places.push(place('A', `c${i}`)) }
+  const result = backtest(buildCities(places), ['A', 'B'], 'A')!
+  assert.equal(result.auc, 0.5)
+  assert.equal(result.baselineAuc, 0.5)
 })
 test('the backtest stays silent on small data', () => {
   assert.equal(backtest(buildCities([place('A', '1'), place('B', '1')]), ['A', 'B'], 'A'), null)
@@ -108,11 +118,19 @@ test('snapshots: added, removed, moved, and jitter ignored', () => {
   assert.equal(report.matched, 0.75)
 })
 
+test('a shop that changes brand leaves one network and joins another', () => {
+  const report = compareSnapshots([place('A', 'c', { id: '1' })], [place('B', 'c', { id: '1' })])
+  assert.deepEqual(report.brands.map((b) => [b.brand, b.net]), [['B', 1], ['A', -1]])
+})
+test('bounds copes with a very large file', () => {
+  assert.deepEqual(bounds(Array.from({ length: 250_000 }, () => [1, 2] as [number, number])), [[1, 2], [1, 2]])
+})
 test('dial positions are alphabetical, stable and capped', () => {
-  assert.deepEqual([...assignPositions(new Map([['B', 9], ['A', 1]])).slots], [['A', 0], ['B', 1]])
-  const many = assignPositions(new Map(Array.from({ length: 40 }, (_, i) => [`b${i}`, i])))
+  assert.deepEqual([...assignPositions(new Map([['B', 9], ['A', 1]]), 'A').slots], [['A', 0], ['B', 1]])
+  const many = assignPositions(new Map(Array.from({ length: 40 }, (_, i) => [`b${i}`, i])), 'b0')
   assert.equal(many.size, MAX_POSITIONS)
   assert.equal(many.slots.size, 40)
+  assert.deepEqual([...many.slots].filter(([, s]) => s === many.slots.get('b0')).map(([b]) => b), ['b0'])
   assert.ok([...many.slots.values()].every((s) => s >= 0 && s < MAX_POSITIONS))
   assert.equal(monogram('Isolde Vey'), 'Iv')
   assert.equal(monogram('|,'), '?')
@@ -138,6 +156,26 @@ test('bad rows are left out, each with its reason', () => {
   assert.match(issues[0].message, /row 2/)
   assert.match(issues[3].message, /swapped/)
 })
+test('a decimal comma that shifts the columns is caught, and repeated headers stay apart', () => {
+  const { places, issues } = read('x.csv', 'id,brand,city,lng,lat\n1,A,Warsaw,21,01,52,22\n2,A,Warsaw,21.01,52.22')
+  assert.deepEqual(places.map((p) => p.id), ['2'])
+  assert.match(issues[0].message, /7 values for 5 columns/)
+  assert.deepEqual(readTable('x.csv', 'brand,brand,lng,lat\nA,B,1,1').columns, ['brand', 'brand (2)', 'lng', 'lat'])
+})
+test('one country and one brand per spelling, whatever the row order', () => {
+  const { places } = read('x.csv', 'id,brand,city,country,lng,lat\n1,Alfa,X,pl,1,1\n2,ALFA,X,Poland,1,1\n3,Beta,X,PL,1,1')
+  assert.deepEqual(places.map((p) => [p.brand, p.country]), [['Alfa', 'Poland'], ['Alfa', 'Poland'], ['Beta', 'Poland']])
+})
+test('row numbers match the file when it has empty lines', () => {
+  assert.equal(read('x.csv', 'id,brand,lng,lat\n\n1,A,NaN,1').issues[0].row, 3)
+})
+test('inherited properties and malformed features are not data', () => {
+  const table = readTable('x.geojson', '{"type":"FeatureCollection","features":[{"type":"Feature","properties":{},"geometry":{"type":"Point","coordinates":[1,1]}}]}')
+  assert.equal(importTable(table, { brand: 'constructor', lng: '$lng', lat: '$lat' }).issues[0].message, 'No brand.')
+  for (const feature of ['{"type":"wrong","properties":{"brand":"A"},"geometry":{"type":"Point","coordinates":[1,1]}}', '{"type":"Feature","properties":{"brand":"A"},"geometry":{"type":"Point","coordinates":["1","1"]}}', 'null']) {
+    assert.equal(read('x.geojson', `{"type":"FeatureCollection","features":[${feature}]}`).places.length, 0)
+  }
+})
 test('two brands at one address are both kept', () => {
   assert.equal(read('x.csv', 'id,brand,city,lng,lat\n1,A,Rome,12.5,41.9\n2,B,Rome,12.5,41.9').places.length, 2)
 })
@@ -148,6 +186,21 @@ test('GeoJSON: survives a round trip, rejects other shapes, tolerates missing ge
   assert.throws(() => readTable('x.json', '{'), /valid JSON/)
   const broken = read('x.geojson', '{"type":"FeatureCollection","features":[{"type":"Feature","properties":{"brand":"A"},"geometry":null}]}')
   assert.equal(broken.issues[0].message, 'No usable coordinates.')
+})
+test('one All the Places file per brand: joined, with codes, null geometry and stable ids', () => {
+  const file = (brand: string, id: string, coordinates: number[] | null) => readTable(`${brand}.geojson`, JSON.stringify({
+    type: 'FeatureCollection', features: [{
+      type: 'Feature', id, geometry: coordinates && { type: 'Point', coordinates },
+      properties: { '@spider': brand, '@source_uri': 'https://example.com', brand, ref: '7', 'addr:city': 'Warszawa', 'addr:country': 'PL' },
+    }],
+  }))
+  const table = joinTables([{ name: 'a.geojson', table: file('Alfa', 'h1', [21, 52]) }, { name: 'b.geojson', table: file('Beta', 'h2', [21, 52]) }, { name: 'c.geojson', table: file('Gama', 'h3', null) }])
+  const { places, issues } = importTable(table, tableMapping(table))
+  assert.deepEqual(places.map((p) => [p.id, p.brand, p.city, p.country, p.source]), [['h1', 'Alfa', 'Warszawa', 'Poland', 'https://example.com'], ['h2', 'Beta', 'Warszawa', 'Poland', 'https://example.com']])
+  assert.deepEqual(issues.map((i) => [i.file, i.row, i.message]), [['c.geojson', 1, 'No usable coordinates.']])
+  assert.throws(() => joinTables([{ name: 'a', table: file('A', '1', null) }, { name: 'b', table: readTable('b.csv', 'brand,lng,lat\nA,1,1') }]), /one kind/)
+  assert.equal(countryName('uk'), 'United Kingdom')
+  assert.equal(countryName('Polska'), 'Polska')
 })
 test('CSV export defuses formulas but keeps negative numbers', () => {
   assert.equal(toCsv([['=1+1', 'a,b', -5]]), "'=1+1,\"a,b\",-5")

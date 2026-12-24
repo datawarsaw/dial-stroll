@@ -2,6 +2,7 @@
  * Reads a user's file into places. Everything happens in the browser.
  * A row with an error is left out and reported; a row with a warning is kept and reported.
  */
+import { fold } from './cities.ts'
 import { PRECISIONS, type Place, type Precision } from './types.ts'
 
 export const FIELDS = ['id', 'brand', 'name', 'country', 'city', 'precision', 'source', 'capturedAt', 'lng', 'lat'] as const
@@ -9,18 +10,25 @@ export type Field = (typeof FIELDS)[number]
 export type Mapping = Partial<Record<Field, string>>
 type Row = Record<string, unknown>
 
-export interface Issue { level: 'error' | 'warning'; row: number; id: string; message: string }
-export interface Table { kind: 'csv' | 'geojson'; columns: string[]; rows: Row[] }
+export interface Issue { level: 'error' | 'warning'; file: string; row: number; id: string; message: string }
+export interface Table {
+  kind: 'csv' | 'geojson'
+  columns: string[]
+  rows: Row[]
+  /** Which file each row came from, and its place in that file. Only set when files are joined. */
+  origins?: Array<{ file: string; index: number }>
+}
 export interface ImportResult { places: Place[]; issues: Issue[]; total: number }
 
+// The `addr…`, `ref` and `…uri` names are how All the Places publishes store lists.
 const ALIASES: Record<Field, string[]> = {
-  id: ['id', 'storeid', 'locationid', 'placeid', 'identyfikator'],
+  id: ['id', 'storeid', 'locationid', 'placeid', 'identyfikator', 'ref'],
   brand: ['brand', 'marka', 'chain', 'banner', 'company'],
   name: ['name', 'nazwa', 'storename', 'title'],
-  country: ['country', 'kraj', 'countryname', 'countrycode'],
-  city: ['city', 'miasto', 'town', 'locality'],
+  country: ['country', 'kraj', 'countryname', 'countrycode', 'addrcountry'],
+  city: ['city', 'miasto', 'town', 'locality', 'addrcity'],
   precision: ['precision', 'locationprecision', 'accuracy', 'dokladnosc'],
-  source: ['source', 'sourceurl', 'url', 'zrodlo', 'website'],
+  source: ['source', 'sourceurl', 'url', 'zrodlo', 'website', 'sourceuri'],
   capturedAt: ['capturedat', 'captured', 'date', 'data', 'snapshotdate'],
   lng: ['lng', 'lon', 'long', 'longitude', 'x', 'dlugosc', 'dlugoscgeograficzna'],
   lat: ['lat', 'latitude', 'y', 'szerokosc', 'szerokoscgeograficzna'],
@@ -67,7 +75,7 @@ export function parseCsv(text: string): string[][] {
   }
   if (quoted) throw new Error('A quoted field is never closed. Check the file for a stray quotation mark.')
   if (cell !== '' || row.length > 0) { row.push(cell); rows.push(row) }
-  return rows.filter((r) => r.some((value) => value.trim() !== ''))
+  return rows
 }
 
 export function readTable(fileName: string, text: string): Table {
@@ -80,8 +88,9 @@ export function readTable(fileName: string, text: string): Table {
     }
     const columns = new Set<string>()
     const rows = data.features.map((feature): Row => {
-      const f = feature as { id?: unknown; properties?: Row | null; geometry?: { type?: string; coordinates?: unknown } | null }
-      const point = f?.geometry?.type === 'Point' && Array.isArray(f.geometry.coordinates) ? f.geometry.coordinates : []
+      const f = feature as { type?: unknown; id?: unknown; properties?: Row | null; geometry?: { type?: string; coordinates?: unknown } | null }
+      const at = f?.type === 'Feature' && f.geometry?.type === 'Point' ? f.geometry.coordinates : null
+      const point = Array.isArray(at) && at.slice(0, 2).every((n) => typeof n === 'number') ? at : []
       const properties = f?.properties ?? {}
       for (const key of Object.keys(properties)) columns.add(key)
       return { ...properties, ...(properties.id === undefined && f?.id !== undefined ? { id: f.id } : {}), $lng: point[0], $lat: point[1] }
@@ -89,10 +98,48 @@ export function readTable(fileName: string, text: string): Table {
     if (rows.some((r) => r.id !== undefined)) columns.add('id')
     return { kind: 'geojson', columns: [...columns, '$lng', '$lat'], rows }
   }
-  const [header, ...body] = parseCsv(text)
+  const filled = parseCsv(text).map((cells, line) => ({ cells, line })).filter((r) => r.cells.some((value) => value.trim() !== ''))
+  const [first, ...body] = filled
+  const header = first?.cells
   if (!header || body.length === 0) throw new Error('This file has no data rows.')
-  const columns = header.map((h, i) => h.trim() || `Column ${i + 1}`)
-  return { kind: 'csv', columns, rows: body.map((cells) => Object.fromEntries(columns.map((c, i) => [c, cells[i] ?? '']))) }
+  const columns: string[] = []
+  header.forEach((h, i) => {
+    const name = h.trim().replace(/^\$/, '') || `Column ${i + 1}`
+    let unique = name
+    for (let n = 2; columns.includes(unique); n += 1) unique = `${name} (${n})`
+    columns.push(unique)
+  })
+  return {
+    kind: 'csv', columns,
+    // Empty lines are skipped but still counted, so a row number matches the file.
+    origins: body.map(({ line }) => ({ file: '', index: line - 1 })),
+    rows: body.map(({ cells }): Row => {
+      const row = Object.fromEntries(columns.map((c, i) => [c, cells[i] ?? '']))
+      // More values than columns means something shifted, so no value in the row can be trusted.
+      if (cells.slice(columns.length).some((c) => c.trim() !== '')) row.$cells = String(cells.length)
+      return row
+    }),
+  }
+}
+
+/** Joins files of one kind, such as one GeoJSON file per brand. */
+export function joinTables(files: ReadonlyArray<{ name: string; table: Table }>): Table {
+  if (files.length === 1) return files[0].table
+  if (new Set(files.map((f) => f.table.kind)).size > 1) throw new Error('Choose files of one kind: all GeoJSON or all CSV.')
+  const columns = [...new Set(files.flatMap((f) => f.table.columns))]
+  return {
+    kind: files[0].table.kind,
+    columns,
+    rows: files.flatMap((f) => f.table.rows),
+    origins: files.flatMap((f) => f.table.rows.map((_, index) => ({ file: f.name, index: f.table.origins?.[index].index ?? index }))),
+  }
+}
+
+const REGIONS = new Intl.DisplayNames(['en'], { type: 'region', fallback: 'none' })
+/** `PL` becomes `Poland`, so files that use codes and files that use names agree. */
+export function countryName(value: string): string {
+  if (!/^[A-Za-z]{2}$/.test(value)) return value
+  return REGIONS.of(value.toUpperCase() === 'UK' ? 'GB' : value.toUpperCase()) ?? value
 }
 
 export function tableMapping(table: Table): Mapping {
@@ -110,20 +157,33 @@ function toNumber(value: unknown): number {
 export function importTable(table: Table, mapping: Mapping, fallbackDate = ''): ImportResult {
   const places: Place[] = []
   const issues: Issue[] = []
-  const seen = new Map<string, number>()
+  const seen = new Map<string, string>()
+  // `PL`, `pl` and `Poland`, or `Alfa` and `ALFA`, get the spelling that came first.
+  const spellings = { brand: new Map<string, string>(), country: new Map<string, string>() }
+  const oneSpelling = (kind: 'brand' | 'country', value: string): string => {
+    const key = fold(value)
+    if (!spellings[kind].has(key)) spellings[kind].set(key, value)
+    return spellings[kind].get(key)!
+  }
   const text = (row: Row, field: Field): string => {
     const column = mapping[field]
-    const value = column === undefined ? undefined : row[column]
+    const value = column !== undefined && Object.hasOwn(row, column) ? row[column] : undefined
     return value === undefined || value === null || typeof value === 'object' ? '' : String(value).trim()
   }
 
   table.rows.forEach((row, index) => {
     // The number a person sees: the header is line 1 of a CSV, a feature counts from 1.
-    const line = table.kind === 'csv' ? index + 2 : index + 1
+    const origin = table.origins?.[index]
+    const line = (origin?.index ?? index) + (table.kind === 'csv' ? 2 : 1)
+    const file = origin?.file ?? ''
     let id = text(row, 'id')
-    const report = (level: Issue['level'], message: string) => issues.push({ level, row: line, id, message })
+    const report = (level: Issue['level'], message: string) => issues.push({ level, file, row: line, id, message })
 
-    const brand = text(row, 'brand')
+    if (row.$cells !== undefined) {
+      report('error', `${row.$cells} values for ${table.columns.length} columns. A decimal comma in a comma-separated file does this: use points, or semicolons between columns.`)
+      return
+    }
+    const brand = oneSpelling('brand', text(row, 'brand'))
     const lng = toNumber(mapping.lng === undefined ? undefined : row[mapping.lng])
     const lat = toNumber(mapping.lat === undefined ? undefined : row[mapping.lat])
     if (!brand) { report('error', 'No brand.'); return }
@@ -139,9 +199,9 @@ export function importTable(table: Table, mapping: Mapping, fallbackDate = ''): 
       id = `auto:${[brand, name, city, lng.toFixed(4), lat.toFixed(4)].join('|').toLowerCase()}`
       report('warning', 'No ID. One was made from the brand, name and position.')
     }
-    const first = seen.get(id)
-    if (first !== undefined) { report('error', `ID already used in row ${first}.`); return }
-    seen.set(id, line)
+    const used = seen.get(id)
+    if (used !== undefined) { report('error', `ID already used in ${used}.`); return }
+    seen.set(id, `row ${line}${file && ` of ${file}`}`)
 
     if (lng === 0 && lat === 0) report('warning', 'The point is at 0, 0. It may be a missing value.')
     if (!city) report('warning', 'No city. The place is on the map but left out of city analysis.')
@@ -150,7 +210,7 @@ export function importTable(table: Table, mapping: Mapping, fallbackDate = ''): 
     if (given && !known) report('warning', `Unknown precision "${given}". Treated as city level.`)
     places.push({
       id, brand, name, city,
-      country: text(row, 'country'),
+      country: oneSpelling('country', countryName(text(row, 'country'))),
       precision: known ? given as Precision : given ? 'city' : 'address',
       source: text(row, 'source'),
       capturedAt: text(row, 'capturedAt') || fallbackDate,

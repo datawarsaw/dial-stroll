@@ -40,19 +40,21 @@ const fromAddress = new URLSearchParams(location.hash.slice(1))
 export function App() {
   const [current, setCurrent] = useState<Dataset | null>(null)
   const [earlier, setEarlier] = useState<Dataset | null>(null)
+  // Every load starts a fresh workspace, so no filter or selection outlives its data.
+  const [loads, setLoads] = useState(0)
   const [failure, setFailure] = useState('')
   const demo = () => Promise.all([loadDemo(2026), loadDemo(2025)])
-    .then(([now, then]) => { setCurrent(now); setEarlier(then) })
+    .then(([now, then]) => { setCurrent(now); setEarlier(then); setLoads((n) => n + 1) })
     .catch((error: Error) => setFailure(error.message))
   useEffect(() => { void demo() }, [])
   if (failure) return <main className="blank"><p>{failure} Reload the page to try again.</p></main>
   if (!current) return <main className="blank"><p>Loading the atlas</p></main>
   return (
-    <Workspace key={`${current.name}:${current.places.length}`} current={current} earlier={earlier} onDemo={() => void demo()}
+    <Workspace key={loads} current={current} earlier={earlier} onDemo={() => void demo()}
       onLoad={(dataset, as) => {
         if (as === 'earlier') setEarlier(dataset)
         // An earlier snapshot of other data would compare two unrelated files.
-        else { setCurrent(dataset); setEarlier(null) }
+        else { setCurrent(dataset); setEarlier(null); setLoads((n) => n + 1) }
       }} />
   )
 }
@@ -66,12 +68,12 @@ function Workspace({ current, earlier, onLoad, onDemo }: WorkspaceProps) {
     return map
   }, [current])
   const brands = useMemo(() => [...totals.keys()].sort((a, b) => a.localeCompare(b)), [totals])
-  const dial = useMemo(() => assignPositions(totals), [totals])
   const countries = useMemo(() => [...new Set(current.places.map((p) => p.country).filter(Boolean))].sort((a, b) => a.localeCompare(b)), [current])
   const allCities = useMemo(() => buildCities(current.places), [current])
 
   const [view, setView] = useState<View>(() => VIEWS.find(([id]) => id === fromAddress.get('view'))?.[0] ?? 'explore')
   const [focus, setFocus] = useState(() => brands.find((b) => b === fromAddress.get('brand')) ?? brands[0] ?? '')
+  const dial = useMemo(() => assignPositions(totals, focus), [totals, focus])
   const [query, setQuery] = useState('')
   const [country, setCountry] = useState<string | null>(null)
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set())
@@ -161,7 +163,7 @@ function Workspace({ current, earlier, onLoad, onDemo }: WorkspaceProps) {
       return sites.map((s, i) => ({ ref: `site:${s.id}`, at: s.at, icon: pinId(String(i + 1), true, false), rank: 0, always: true }))
     }
     if (view === 'changes' && changes) {
-      return changes.changes.map(({ kind, place }) => ({ ref: `place:${place.id}`, at: place.at, icon: `change|${kind}`, rank: 0, always: true }))
+      return changes.changes.map(({ kind, place }) => ({ ref: `change:${kind}:${place.id}`, at: place.at, icon: `change|${kind}`, rank: 0, always: true }))
     }
     return NONE
   }, [view, candidates, openGap, activePair, inCountry, sites, changes, focus, dial])
@@ -214,7 +216,7 @@ function Workspace({ current, earlier, onLoad, onDemo }: WorkspaceProps) {
     if (kind === 'gap') { const c = candidates.find((x) => x.city.key === key); if (c) showGap(c) }
     if (kind === 'city') { const c = allCities.find((x) => x.key === key); if (c) showCity(c) }
     if (kind === 'site') setActiveSite(Number(key))
-    if (kind === 'place') { const c = changes?.changes.find((x) => x.place.id === key); if (c) setSheet([c.place]) }
+    if (kind === 'change') { const c = changes?.changes.find((x) => `${x.kind}:${x.place.id}` === key); if (c) setSheet([c.place]) }
   }
 
   return (
@@ -254,12 +256,12 @@ function Workspace({ current, earlier, onLoad, onDemo }: WorkspaceProps) {
           </div>
         )}
         {view === 'explore' && (
-          <ExploreView shown={shown} brands={brandRows} allBrands={brands} selected={selected} focus={focus} cities={shownCities} density={density}
+          <ExploreView shown={shown} brands={brandRows} plan={dial} selected={selected} focus={focus} cities={shownCities} density={density}
             onDensity={setDensity} onCity={showCity} onClear={() => setSelected(new Set())}
             onToggle={(brand) => { const next = new Set(selected); if (!next.delete(brand)) next.add(brand); setSelected(next); setSheet([]) }} />
         )}
         {view === 'gaps' && (
-          <WhitespaceView focus={focus} brands={brands} candidates={candidates} backtest={tested} minBrands={minBrands} selected={openGap}
+          <WhitespaceView focus={focus} brands={brands} plan={dial} candidates={candidates} backtest={tested} minBrands={minBrands} selected={openGap}
             onMinBrands={setMinBrands} onSelect={showGap} onTry={trySite} />
         )}
         {view === 'overlap' && <OverlapView affinity={affinity} focus={focus} pair={activePair} cities={inCountry} onPair={setPair} onCity={showCity} />}

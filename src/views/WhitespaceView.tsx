@@ -1,3 +1,4 @@
+import type { DialPlan } from '../core/dial.ts'
 import type { Backtest, Candidate } from '../core/whitespace.ts'
 import { MIN_BACKTEST_CITIES } from '../core/whitespace.ts'
 import { toCsv } from '../core/importer.ts'
@@ -9,6 +10,7 @@ export const LISTED = 40
 interface Props {
   focus: string
   brands: string[]
+  plan: DialPlan
   candidates: Candidate[]
   backtest: Backtest | null
   minBrands: number
@@ -20,15 +22,17 @@ interface Props {
 
 /** Says in words what the backtest shows, without rounding a weak result up. */
 export function verdict({ auc, baselineAuc }: Backtest): string {
-  if (auc < 0.6) return 'The ranking is barely better than chance for this brand. Read it as a list, not as advice.'
+  if (auc < 0.45) return 'The ranking points the wrong way for this brand. It tends to be where its usual neighbours are not.'
+  if (auc < 0.6) return 'The ranking is close to chance for this brand. Read it as a list, not as advice.'
   const lead = auc - baselineAuc
   const strength = auc >= 0.8 ? 'The ranking tells the two groups apart well.' : 'The ranking carries some signal.'
+  if (lead < -0.03) return `${strength} But simply counting the brands in a city does better, so trust the count.`
   return lead > 0.03
     ? `${strength} It does better than counting brands.`
     : `${strength} Simply counting the brands in a city does about as well.`
 }
 
-export function WhitespaceView({ focus, brands, candidates, backtest, minBrands, selected, onMinBrands, onSelect, onTry }: Props) {
+export function WhitespaceView({ focus, brands, plan, candidates, backtest, minBrands, selected, onMinBrands, onSelect, onTry }: Props) {
   const save = () => download('white-space.csv', toCsv([
     ['rank', 'city', 'country', 'fit', 'competing brands', 'competing places', 'brands present', 'longitude', 'latitude'],
     ...candidates.map((c, i) => [i + 1, c.city.label, c.city.country, c.fit.toFixed(3), c.competingBrands, c.competitors,
@@ -57,8 +61,8 @@ export function WhitespaceView({ focus, brands, candidates, backtest, minBrands,
               <div><dt>Coin toss</dt><dd>0.50</dd></div>
             </dl>
             <p className="note">
-              Test: hide {focus} in one city at a time and score that city from the others. The figure is the chance that one
-              of the {backtest.present} cities with {focus} scores above one of the {backtest.absent} without it.
+              Test: take one of the {backtest.present} cities with {focus} and one of the {backtest.absent} without it, hide both, and score them
+              from all the others. The figure is how often the city with {focus} scores higher.
             </p>
           </>
         ) : <p>Too little data to test. {focus} needs to be present in at least {MIN_BACKTEST_CITIES} cities and absent from as many.</p>}
@@ -71,7 +75,7 @@ export function WhitespaceView({ focus, brands, candidates, backtest, minBrands,
           {candidates.slice(0, LISTED).map((c) => (
             <li key={c.city.key} className={selected === c.city.key ? 'open' : ''}>
               <button onClick={() => onSelect(c)} aria-expanded={selected === c.city.key}>
-                <Dial present={new Set(c.city.counts.keys())} brands={brands} focus={focus} />
+                <Dial present={new Set(c.city.counts.keys())} plan={plan} focus={focus} />
                 <span><strong>{c.city.label}</strong><small>{c.city.country}</small></span>
                 <b>{percent(c.fit)}</b>
               </button>

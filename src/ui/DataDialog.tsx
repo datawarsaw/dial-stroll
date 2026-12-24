@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { FIELDS, importTable, readTable, tableMapping, toGeoJson, type Field, type ImportResult, type Mapping, type Table } from '../core/importer.ts'
+import { FIELDS, importTable, joinTables, readTable, tableMapping, toCsv, toGeoJson, type Field, type ImportResult, type Mapping, type Table } from '../core/importer.ts'
 import type { Dataset } from '../core/types.ts'
 import { count, download } from './format.ts'
 
@@ -12,6 +12,7 @@ const TEMPLATE = `id,brand,name,country,city,precision,source,capturedAt,longitu
 north-001,Northwind,Northwind Centrum,Poland,Warsaw,address,https://example.com/stores/1,2026-12-01,21.0122,52.2297
 south-001,Southpaw,Southpaw Centrum,Poland,Warsaw,address,https://example.com/stores/2,2026-12-01,21.0122,52.2297
 `
+const LISTED = 200
 const MAX_BYTES = 60 * 1024 * 1024
 
 interface Props {
@@ -30,15 +31,20 @@ export function DataDialog({ current, earlier, onLoad, onDemo, onClose }: Props)
   const [over, setOver] = useState(false)
   useEffect(() => { dialog.current?.showModal() }, [])
 
-  const read = async (chosen: File | undefined) => {
-    if (!chosen) return
+  const read = async (list: FileList | null) => {
+    const chosen = [...(list ?? [])]
+    if (chosen.length === 0) return
     setError('')
     setFile(null)
     try {
-      if (chosen.size > MAX_BYTES) throw new Error('This file is larger than 60 MB. Split it or drop columns you do not need.')
-      const table = readTable(chosen.name, await chosen.text())
+      if (chosen.reduce((sum, f) => sum + f.size, 0) > MAX_BYTES) throw new Error('That is more than 60 MB in total. Split it or drop columns you do not need.')
+      const tables = await Promise.all(chosen.map(async (f) => {
+        try { return { name: f.name, table: readTable(f.name, await f.text()) } }
+        catch (reason) { throw new Error(`${f.name}: ${(reason as Error).message}`) }
+      }))
+      const table = joinTables(tables)
       setMapping(tableMapping(table))
-      setFile({ name: chosen.name, table })
+      setFile({ name: chosen.length === 1 ? chosen[0].name : `${chosen.length} files`, table })
     } catch (reason) { setError((reason as Error).message) }
   }
   const missing = file ? REQUIRED.filter((f) => mapping[f] === undefined) : []
@@ -53,10 +59,10 @@ export function DataDialog({ current, earlier, onLoad, onDemo, onClose }: Props)
       <p>Open: <strong>{current.name}</strong>, {count(current.places.length, 'place')}.{earlier && <> Compared with <strong>{earlier.name}</strong>, {count(earlier.places.length, 'place')}.</>}</p>
       <label className={over ? 'drop over' : 'drop'}
         onDragOver={(e) => { e.preventDefault(); setOver(true) }} onDragLeave={() => setOver(false)}
-        onDrop={(e) => { e.preventDefault(); setOver(false); void read(e.dataTransfer.files[0]) }}>
-        <strong>Choose a GeoJSON or CSV file, or drop it here</strong>
-        <span>The file is read in this browser and is not uploaded. It is gone when you close the tab.</span>
-        <input type="file" accept=".csv,.tsv,.txt,.json,.geojson" onChange={(e) => { void read(e.target.files?.[0]); e.target.value = '' }} />
+        onDrop={(e) => { e.preventDefault(); setOver(false); void read(e.dataTransfer.files) }}>
+        <strong>Choose GeoJSON or CSV files, or drop them here</strong>
+        <span>Pick several at once if each brand has its own file. They are read in this browser, never uploaded, and gone when you close the tab.</span>
+        <input type="file" multiple accept=".csv,.tsv,.txt,.json,.geojson" onChange={(e) => { const input = e.target; void read(e.target.files).then(() => { input.value = '' }) }} />
       </label>
       {error && <p className="warn" role="alert">{error}</p>}
 
@@ -84,11 +90,16 @@ export function DataDialog({ current, earlier, onLoad, onDemo, onClose }: Props)
           {warnings.length > 0 && <p className="note">{count(warnings.length, 'warning')}. These rows are kept.</p>}
           {result.issues.length > 0 && (
             <ul className="issues">
-              {[...errors, ...warnings].slice(0, 50).map((issue, i) => (
-                <li key={i} className={issue.level}><b>{issue.level === 'error' ? 'Error' : 'Warning'}, row {issue.row}</b> {issue.id && !issue.id.startsWith('auto:') && <code>{issue.id}</code>} {issue.message}</li>
+              {[...errors, ...warnings].slice(0, LISTED).map((issue, i) => (
+                <li key={i} className={issue.level}><b>{issue.level === 'error' ? 'Error' : 'Warning'}, {issue.file && `${issue.file}, `}row {issue.row}</b> {issue.id && !issue.id.startsWith('auto:') && <code>{issue.id}</code>} {issue.message}</li>
               ))}
-              {result.issues.length > 50 && <li>And {result.issues.length - 50} more.</li>}
+              {result.issues.length > LISTED && <li>And {result.issues.length - LISTED} more. Save the list to see all of them.</li>}
             </ul>
+          )}
+          {result.issues.length > 0 && (
+            <button className="link" onClick={() => download('import-report.csv', toCsv([
+              ['level', 'file', 'row', 'id', 'message'], ...result.issues.map((i) => [i.level, i.file, i.row, i.id, i.message]),
+            ]), 'text/csv')}>Save this list as CSV</button>
           )}
           {result.places.length > 0 && (
             <div className="line">
@@ -100,6 +111,7 @@ export function DataDialog({ current, earlier, onLoad, onDemo, onClose }: Props)
       )}
 
       <footer>
+        <span className="note">No data yet? <a href="https://www.alltheplaces.xyz/" target="_blank" rel="noreferrer noopener">All the Places</a> publishes store lists of many brands under CC0. Its GeoJSON files open here as they are.</span>
         <button className="link" onClick={() => download('template.csv', TEMPLATE, 'text/csv')}>Get a CSV template</button>
         <button className="link" onClick={() => download('places.geojson', toGeoJson(current.places), 'application/geo+json')}>Save open data as GeoJSON</button>
         {!current.synthetic && <button className="link" onClick={onDemo}>Go back to the demo</button>}

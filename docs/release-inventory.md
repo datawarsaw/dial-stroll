@@ -13,13 +13,15 @@ What this package contains, where it comes from and why it may be passed on. Che
 | Icon, ring, pins | Drawn in code | Owner's own work | Include |
 | Street map | OpenFreeMap, loaded by the visitor's browser only when switched on | Not part of the package. Its style carries the OpenStreetMap credit | Link only |
 
+`scripts/check-release.mjs` contains real watch brand names, only as the list of words it searches for.
+
 Left out on purpose: real store lists and anything computed from them, brand names, logos and markers, location data derived from OpenStreetMap or Overture, canton boundaries, screenshots, internal notes and deployment settings of the earlier application.
 
 ## Before publishing
 
 1. Choose a licence for the code and add `LICENSE`. See below.
 2. Add the third-party notices to the build: the minified bundle does not carry every licence text.
-3. Check the invented brand names and the name "Watch Atlas" against trademark registers. Neither was searched.
+3. **Choose another name.** [watch-atlas.com](https://watch-atlas.com/) already runs an atlas of watchmakers called Watchatlas. Then check the new name and the invented demo brands against trademark registers. No register was searched.
 4. Publish from a new repository without the private history.
 5. Decide where security reports go.
 

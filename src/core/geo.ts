@@ -52,7 +52,10 @@ export function circleRing(at: LngLat, radiusKm: number, steps = 96): LngLat[] {
 export function bounds(points: readonly LngLat[]): [LngLat, LngLat] | null {
   if (points.length === 0) return null
   const lngs = points.map((p) => p[0]).sort((a, b) => a - b)
-  const lats = points.map((p) => p[1])
+  // No spread into Math.min: a large file would overflow the call stack.
+  let south = 90
+  let north = -90
+  for (const [, lat] of points) { south = Math.min(south, lat); north = Math.max(north, lat) }
   let gap = lngs[0] + 360 - lngs[lngs.length - 1]
   let west = lngs[0]
   let east = lngs[lngs.length - 1]
@@ -63,7 +66,7 @@ export function bounds(points: readonly LngLat[]): [LngLat, LngLat] | null {
       east = lngs[i - 1] + 360
     }
   }
-  return [[west, Math.min(...lats)], [east, Math.max(...lats)]]
+  return [[west, south], [east, north]]
 }
 
 export const isApproximate = (place: Pick<Place, 'precision'>): boolean => place.precision === 'city'

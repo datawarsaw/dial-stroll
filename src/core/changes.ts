@@ -1,4 +1,5 @@
 /** The difference between two snapshots. Places are matched by id, so ids must be stable. */
+import { fold } from './cities.ts'
 import { distanceKm } from './geo.ts'
 import type { Place } from './types.ts'
 
@@ -22,6 +23,11 @@ export function compareSnapshots(before: readonly Place[], after: readonly Place
   for (const place of after) {
     const previous = old.get(place.id)
     if (!previous) { changes.push({ kind: 'opened', place }); continue }
+    // The shop stayed and changed hands: one network lost it and another gained it.
+    if (fold(previous.brand) !== fold(place.brand)) {
+      changes.push({ kind: 'closed', place: previous }, { kind: 'opened', place })
+      continue
+    }
     // A move between two city-level guesses says nothing about the shop.
     if (previous.precision === 'city' || place.precision === 'city') continue
     const movedKm = distanceKm(previous.at, place.at)

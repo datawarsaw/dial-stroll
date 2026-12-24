@@ -12,7 +12,14 @@ interface Props {
   onCity: (city: City) => void
 }
 
-export function OverlapView({ affinity, focus, pair, cities, onPair, onCity }: Props) {
+/** More rows than this cannot be read or tapped, so the widest networks are shown. */
+const SHOWN = 24
+
+export function OverlapView({ affinity: all, focus, pair, cities, onPair, onCity }: Props) {
+  const total = all.brands.length
+  const kept = total <= SHOWN ? all.brands.map((_, i) => i)
+    : all.brands.map((_, i) => i).sort((x, y) => Number(all.brands[y] === focus) - Number(all.brands[x] === focus) || all.reach[y] - all.reach[x]).slice(0, SHOWN)
+  const affinity: Affinity = { brands: kept.map((i) => all.brands[i]), reach: kept.map((i) => all.reach[i]), shared: kept.map((i) => kept.map((j) => all.shared[i][j])) }
   const { brands } = affinity
   const f = Math.max(0, brands.indexOf(focus))
   const order = orderBySimilarity(affinity, f)
@@ -26,7 +33,7 @@ export function OverlapView({ affinity, focus, pair, cities, onPair, onCity }: P
   return (
     <>
       <p className="lead">{focus} overlaps most with {brands[closest[0]]}</p>
-      <p className="note">Each square is the number of cities two brands share, divided by the cities either is in. Darker means they turn up together more. Pick a square to see those cities.</p>
+      <p className="note">Each square is the number of cities two brands share, divided by the cities either is in. Darker means they turn up together more. Pick a square to see those cities.{total > SHOWN && ` The ${SHOWN} brands in the most cities are shown, out of ${total}.`}</p>
       <div className="matrix" role="grid" aria-label="Shared cities by pair of brands" style={{ gridTemplateColumns: `minmax(5.5rem,auto) repeat(${order.length}, minmax(15px, 1fr))` }}>
         <div role="row">
           <span role="columnheader" />

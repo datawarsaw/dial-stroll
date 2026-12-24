@@ -135,6 +135,38 @@ test('own file: errors are named, and every view follows the new data', async ({
   await expect(page.getByRole('button', { name: 'Add an earlier snapshot' })).toBeVisible()
 })
 
+test('several files at once: one per brand', async ({ page }) => {
+  await page.getByRole('button', { name: /Demo 2026/ }).click()
+  const file = (brand: string, lng: number) => ({
+    name: `${brand}.geojson`, mimeType: 'application/geo+json',
+    buffer: Buffer.from(JSON.stringify({ type: 'FeatureCollection', features: [{ type: 'Feature', id: brand, geometry: { type: 'Point', coordinates: [lng, 52.2] }, properties: { brand, 'addr:city': 'Warszawa', 'addr:country': 'PL' } }] })),
+  })
+  await page.locator('input[type=file]').setInputFiles([file('Alfa', 21), file('Beta', 21.01)])
+  await expect(page.getByTestId('import-report')).toContainText('2 rows of 2 can be loaded')
+  await page.getByRole('button', { name: 'Open this data' }).click()
+  await settle(page)
+  await expect(page.getByTestId('shown')).toHaveText('2 places in 1 city')
+  await expect(page.locator('main')).toContainText('Poland')
+})
+
+test('hundreds of brands, and a second file with the same name and size', async ({ page }) => {
+  const load = async (rows: string[]) => {
+    await page.locator('.data').click()
+    await page.locator('input[type=file]').setInputFiles({ name: 'x.csv', mimeType: 'text/csv', buffer: Buffer.from(['id,brand,city,lng,lat', ...rows].join('\n')) })
+    await page.getByRole('button', { name: 'Open this data' }).click()
+    await settle(page)
+  }
+  await load(Array.from({ length: 500 }, (_, i) => `${i},Brand ${i},City ${i % 9},${i % 90},10`))
+  await page.getByRole('button', { name: 'Overlap' }).click()
+  await expect(page.locator('main')).toContainText('out of 500')
+  await page.getByRole('button', { name: 'Explore' }).click()
+  await load(['1,A,X,1,1', '2,B,X,2,2'])
+  await page.getByRole('button', { name: 'A 1', exact: true }).click()
+  await load(['1,C,X,1,1', '2,D,X,2,2'])
+  await expect(page.getByTestId('shown')).toHaveText('2 places in 1 city')
+  expect(page.url()).toContain('brand=C')
+})
+
 test('the street map is optional, and its failure leaves the plain map', async ({ page }) => {
   await page.getByLabel(/Street map/).click()
   await expect(page.getByRole('alert')).toContainText('The plain map stays on')

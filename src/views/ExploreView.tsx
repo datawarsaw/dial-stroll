@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { City } from '../core/cities.ts'
+import type { DialPlan } from '../core/dial.ts'
 import type { Place } from '../core/types.ts'
 import { Dial } from '../ui/Dial.tsx'
 import { count } from '../ui/format.ts'
@@ -7,7 +8,7 @@ import { count } from '../ui/format.ts'
 interface Props {
   shown: Place[]
   brands: Array<{ brand: string; total: number }>
-  allBrands: string[]
+  plan: DialPlan
   selected: ReadonlySet<string>
   focus: string
   cities: City[]
@@ -18,9 +19,9 @@ interface Props {
   onCity: (city: City) => void
 }
 
-export function ExploreView({ shown, brands, allBrands, selected, focus, cities, density, onToggle, onClear, onDensity, onCity }: Props) {
+export function ExploreView({ shown, brands, plan, selected, focus, cities, density, onToggle, onClear, onDensity, onCity }: Props) {
   const [all, setAll] = useState(false)
-  const max = Math.max(1, ...brands.map((b) => b.total))
+  const max = Math.max(1, brands[0]?.total ?? 0)
   const ranked = [...cities].sort((a, b) => b.places.length - a.places.length || a.label.localeCompare(b.label))
   return (
     <>
@@ -55,7 +56,7 @@ export function ExploreView({ shown, brands, allBrands, selected, focus, cities,
           {ranked.slice(0, all ? undefined : 12).map((city) => (
             <li key={city.key}>
               <button onClick={() => onCity(city)}>
-                <Dial present={new Set(city.counts.keys())} brands={allBrands} focus={focus}>{String(city.places.length)}</Dial>
+                <Dial present={new Set(city.counts.keys())} plan={plan} focus={focus}>{String(city.places.length)}</Dial>
                 <span><strong>{city.label}</strong><small>{city.country}</small></span>
                 <small>{count(city.counts.size, 'brand')}</small>
               </button>

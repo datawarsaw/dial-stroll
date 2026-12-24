@@ -13,7 +13,8 @@ export function densityCells(places: readonly Place[], resolution: number): Feat
     const cell = latLngToCell(at[1], at[0], resolution)
     counts.set(cell, (counts.get(cell) ?? 0) + 1)
   }
-  const max = Math.max(1, ...counts.values())
+  let max = 1
+  for (const count of counts.values()) max = Math.max(max, count)
   return [...counts].map(([cell, count]) => {
     const ring = cellToBoundary(cell, true) as [number, number][]
     // Unwrap a cell that crosses the antimeridian, or it is drawn around the world.

@@ -79,9 +79,12 @@ export function AtlasMap(props: AtlasMapProps) {
       const at = (hit.geometry as Point).coordinates as LngLat
       try {
         const zoom = await source.getClusterExpansionZoom(cluster)
+        // The view or the data may have changed while the worker answered.
+        if (latest.current.places !== now.places) return
         if (zoom <= 17) { map.easeTo({ center: at, zoom: zoom + 0.3, duration: REDUCED.matches ? 0 : 650 }); return }
         // The members share an address, so no zoom level will part them. List them instead.
-        const leaves = await source.getClusterLeaves(cluster, 200, 0)
+        const leaves = await source.getClusterLeaves(cluster, Number(hit.properties.point_count), 0)
+        if (latest.current.places !== now.places) return
         const ids = new Set(leaves.map((leaf) => leaf.properties?.id))
         now.onPlaces(now.places.filter((p) => ids.has(p.id)))
       } catch { /* The data changed between the click and the answer. The next click works. */ }

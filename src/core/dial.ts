@@ -4,13 +4,18 @@
  */
 export const MAX_POSITIONS = 24
 
-/** Alphabetical, so a brand keeps its hour when filters change. Past 24, the smallest share the last one. */
-export function assignPositions(counts: ReadonlyMap<string, number>): { slots: Map<string, number>; size: number } {
+export interface DialPlan { slots: Map<string, number>; size: number }
+
+/**
+ * Alphabetical, so a brand keeps its hour when filters change. Past 24, the smallest share the
+ * last one, but never the focus brand: a shared position must not claim that it is present.
+ */
+export function assignPositions(counts: ReadonlyMap<string, number>, focus: string): DialPlan {
   const byName = [...counts.keys()].sort((a, b) => a.localeCompare(b))
   if (byName.length <= MAX_POSITIONS) {
     return { slots: new Map(byName.map((b, i) => [b, i])), size: Math.max(byName.length, 1) }
   }
-  const kept = new Set([...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, MAX_POSITIONS - 1).map(([b]) => b))
+  const kept = new Set([...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).filter(([b]) => b !== focus).slice(0, MAX_POSITIONS - 2).map(([b]) => b)).add(focus)
   let next = 0
   const slots = new Map<string, number>()
   for (const brand of byName) if (kept.has(brand)) slots.set(brand, next++)

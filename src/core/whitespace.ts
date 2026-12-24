@@ -5,13 +5,13 @@
  * there. Each other brand weighs as much as it overlaps with the focus brand elsewhere,
  * so a city full of brands that never appear beside yours scores low, however busy it is.
  *
- * A ranking like that is only worth reading if it carries signal, so `backtest` hides the
- * focus brand city by city and asks whether the score would have pointed at the cities it
- * is really in. The result is shown next to the ranking.
+ * A ranking like that is only worth reading if it carries signal, so `backtest` hides pairs
+ * of cities, one with the focus brand and one without, and asks whether the score would have
+ * told them apart. The result is shown next to the ranking.
  *
  * Nothing here measures demand, rent or sales. Absence means "not in this dataset".
  */
-import { buildAffinity, similarity, type Affinity } from './affinity.ts'
+import { buildAffinity, similarity } from './affinity.ts'
 import type { City } from './cities.ts'
 
 export interface Candidate {
@@ -69,43 +69,50 @@ export function findWhitespace(cities: readonly City[], brands: readonly string[
 /** Too few cities on either side make the figure meaningless, so none is given. */
 export const MIN_BACKTEST_CITIES = 8
 
+/** Above this many pairs, cities without the brand are sampled at an even step. */
+const MAX_PAIRS = 400_000
+
+/**
+ * Leave-pair-out AUC. Both cities of a pair are scored with weights learned without either.
+ *
+ * Hiding one city at a time looks simpler and is wrong here: removing a city with the brand
+ * lowers the weights and removing one without it raises them, so cities that are identical
+ * would come out ranked backwards. One set of weights per pair scores identical cities equal.
+ */
 export function backtest(cities: readonly City[], brands: readonly string[], focus: string): Backtest | null {
-  const affinity = buildAffinity(cities, brands)
+  const { shared, reach } = buildAffinity(cities, brands)
   const f = brands.indexOf(focus)
   if (f < 0) return null
-  const present: Array<[number, number]> = []
-  const absent: Array<[number, number]> = []
+  const present: boolean[][] = []
+  const absent: boolean[][] = []
   for (const city of cities) {
-    const others = [...city.counts.keys()].filter((b) => b !== focus).length
+    const row = brands.map((brand, b) => b !== f && city.counts.has(brand))
     // The focus brand alone in a city leaves nothing to score once it is hidden.
-    if (others === 0) continue
-    const has = city.counts.has(focus)
-    ;(has ? present : absent).push([heldOutFit(affinity, f, city), others])
+    if (row.includes(true)) (city.counts.has(focus) ? present : absent).push(row)
   }
   if (present.length < MIN_BACKTEST_CITIES || absent.length < MIN_BACKTEST_CITIES) return null
-  return {
-    present: present.length,
-    absent: absent.length,
-    auc: auc(present.map((s) => s[0]), absent.map((s) => s[0])),
-    baselineAuc: auc(present.map((s) => s[1]), absent.map((s) => s[1])),
-  }
-}
 
-/** The fit of one city, with weights learned from every other city. */
-function heldOutFit(affinity: Affinity, f: number, city: City): number {
-  const hasFocus = city.counts.has(affinity.brands[f])
-  let score = 0
-  let total = 0
-  affinity.brands.forEach((brand, b) => {
-    if (b === f) return
-    const here = city.counts.has(brand)
-    const both = affinity.shared[f][b] - (hasFocus && here ? 1 : 0)
-    const either = affinity.reach[f] + affinity.reach[b] - affinity.shared[f][b] - (hasFocus || here ? 1 : 0)
-    const weight = either > 0 ? both / either : 0
-    total += weight
-    if (here) score += weight
-  })
-  return total > 0 ? score / total : 0
+  const step = Math.max(1, Math.ceil((present.length * absent.length) / MAX_PAIRS))
+  let wins = 0
+  let pairs = 0
+  for (const p of present) {
+    for (let i = pairs % step; i < absent.length; i += step) {
+      const n = absent[i]
+      let lead = 0
+      for (let b = 0; b < brands.length; b += 1) {
+        // A brand in both cities or in neither moves both scores alike.
+        if (p[b] === n[b]) continue
+        const both = shared[f][b] - (p[b] ? 1 : 0)
+        const either = reach[f] + reach[b] - shared[f][b] - 1 - (n[b] ? 1 : 0)
+        const weight = either > 0 ? both / either : 0
+        lead += p[b] ? weight : -weight
+      }
+      wins += Math.abs(lead) < 1e-12 ? 0.5 : lead > 0 ? 1 : 0
+      pairs += 1
+    }
+  }
+  const size = (row: boolean[]) => row.filter(Boolean).length
+  return { present: present.length, absent: absent.length, auc: wins / pairs, baselineAuc: auc(present.map(size), absent.map(size)) }
 }
 
 /** Rank-based AUC. Ties count as half. */

@@ -11,12 +11,18 @@ const walk = (dir) => readdirSync(dir).flatMap((name) => {
   const path = join(dir, name)
   return statSync(path).isDirectory() ? walk(path) : [path.replaceAll('\\', '/')]
 })
-const tracked = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard'], { encoding: 'utf8' }).split('\n').filter((f) => f && existsSync(f))
+const SKIP = /^(node_modules|dist|\.git|test-results|playwright-report)(\/|$)|\.zip$/
+/** Git knows which files count. An unpacked archive has no Git, so there every file counts. */
+const tracked = existsSync('.git')
+  ? execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard'], { encoding: 'utf8' }).split('\n').filter((f) => f && existsSync(f))
+  : readdirSync('.').filter((name) => !SKIP.test(name)).flatMap((name) => (statSync(name).isDirectory() ? walk(name) : [name]))
 const built = existsSync('dist') ? walk('dist') : (failures.push('dist is missing. Run the build first.'), [])
 
 const REAL_BRANDS = /\b(rolex|omega watches|cartier|patek|audemars|vacheron|jaeger-?lecoultre|panerai|breitling|tag heuer|hublot|grand seiko|richard mille)\b/i
 const PRIVATE = /[A-Z]:\\(AI|Users)\\|pages\.dev|maptiler|notion\.(so|com)|linear\.app/i
 const SECRET = /(api[_-]?key|secret|password)\s*[:=]\s*['"][^'"]{8,}|gh[pousr]_[A-Za-z0-9]{20,}|-----BEGIN [A-Z ]*PRIVATE KEY/i
+// Hosts the app may name. Documentation may link anywhere.
+const HOSTS = new Set(['tiles.openfreemap.org', 'www.alltheplaces.xyz', 'example.com', '127.0.0.1'])
 const TEXT = /\.(ts|tsx|js|mjs|json|geojson|css|html|md|svg|yml|txt)$/
 for (const file of [...tracked, ...built]) {
   if (!TEXT.test(file) || file === 'scripts/check-release.mjs' || file === 'package-lock.json') continue
@@ -25,6 +31,9 @@ for (const file of [...tracked, ...built]) {
   for (const [what, pattern] of [['real brand', REAL_BRANDS], ['private reference', PRIVATE], ['secret', SECRET]]) {
     const hit = text.match(pattern)
     if (hit) failures.push(`${file}: ${what} "${hit[0].slice(0, 40)}"`)
+  }
+  if (/^(src\/|index\.html|vite\.config)/.test(file)) {
+    for (const [, host] of text.matchAll(/https?:\/\/([a-z0-9.-]+)/gi)) if (!HOSTS.has(host)) failures.push(`${file}: unknown host "${host}"`)
   }
 }
 

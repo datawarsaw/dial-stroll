@@ -11,19 +11,23 @@ export interface City {
   counts: Map<string, number>
 }
 
-/** Folds case, accents, spacing and a trailing qualifier: `Milano (MI)` and `MILANO` are one key. */
+/** Folds case, accents, dashes and spacing. */
 export function fold(value: string): string {
   return value
     .normalize('NFD')
     .replace(/\p{Diacritic}/gu, '')
     .replace(/ł/g, 'l').replace(/Ł/g, 'L')
-    .replace(/\s*\([^)]*\)\s*$/, '')
     .toLowerCase()
     .replace(/[\s\-–.]+/g, ' ')
     .trim()
 }
 
-export const cityKey = (place: Pick<Place, 'city' | 'country'>): string => `${fold(place.country)}|${fold(place.city)}`
+/**
+ * `Milano (MI)` and `MILANO` are one city. The qualifier is dropped from city names only:
+ * `Korea (North)` and `Korea (South)` are not one country.
+ */
+export const cityKey = (place: Pick<Place, 'city' | 'country'>): string =>
+  `${fold(place.country)}|${fold(place.city.replace(/\s*\([^)]*\)\s*$/, '') || place.city)}`
 
 export function buildCities(places: readonly Place[]): City[] {
   const groups = new Map<string, Place[]>()
