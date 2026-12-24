@@ -6,3 +6,4 @@ playwright-report/
 *.log
 *.zip
 local-data/
+.wrangler/
