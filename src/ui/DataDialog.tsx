@@ -5,7 +5,7 @@ import type { Dataset } from '../core/types.ts'
 import { count, download } from './format.ts'
 
 const LABELS: Record<Field, string> = {
-  id: 'ID', brand: 'Brand', name: 'Name', country: 'Country', city: 'City', address: 'Address', precision: 'Precision',
+  id: 'ID', brand: 'Brand', name: 'Name', country: 'Country', city: 'City', address: 'Address', streetName: 'Street name', precision: 'Precision',
   source: 'Source', capturedAt: 'Captured on', lng: 'Longitude', lat: 'Latitude',
 }
 const REQUIRED: Field[] = ['brand', 'lng', 'lat']

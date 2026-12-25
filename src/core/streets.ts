@@ -73,8 +73,10 @@ const ORDINAL = /^\d+(st|nd|rd|th)$/i
 /** A name made only of such words points nowhere. */
 const VAGUE = /^(the|mall|shopping|cent(re|er)|street|st|road|rd|avenue|ave|av|calle|boulevard|blvd|north|south|east|west|ne|nw|se|sw|northeast|northwest|southeast|southwest)\.?$/i
 
-/** The street or mall that most addresses in the group mention. */
+/** The name given in the data, or else the street or mall that most addresses in the group mention. */
 export function streetName(places: readonly Place[], town: string): string | null {
+  const given = mostCommon(places.map((p) => p.streetName ?? ''))
+  if (given) return given
   const skip = new Set([fold(town), ...places.map((p) => fold(p.country)), ''])
   const names: string[] = []
   for (const { address } of places) {

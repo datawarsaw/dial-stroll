@@ -445,3 +445,11 @@ test('the watch data build escapes the brand before putting it in a RegExp', () 
   assert.equal(fixed.changed, true)
   assert.equal(fixed.feature!.properties.city, 'Paris')
 })
+
+test('a street name given in the data wins over the addresses, and survives an import', () => {
+  const csv = 'id,brand,city,address,streetName,lng,lat\n1,A,X,1 Rose Gallery,Bluewater,0,51\n2,B,X,2 Rose Gallery,,0.0005,51\n3,C,X,3 Rose Gallery,,0.001,51'
+  const { places } = read('x.csv', csv)
+  assert.equal(buildStreets(places)[0].label, 'Bluewater')
+  assert.equal(buildStreets(places.map(({ streetName: _, ...p }) => p))[0].label, 'Rose Gallery')
+  assert.equal(read('x.geojson', toGeoJson(places)).places[0].streetName, 'Bluewater')
+})

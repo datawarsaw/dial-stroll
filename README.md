@@ -48,6 +48,7 @@ Open the dataset name at the top right. Column names are recognised in English a
 | `lng`, `lat` | yes for CSV | WGS 84 degrees. GeoJSON uses `Point` geometry, longitude first. |
 | `city`, `country` | recommended | Without a city, a place is on the map but not in city analysis. |
 | `address` | recommended | Gives a street its name. If there is no city, the town after the postcode is used. |
+| `streetName` | no | Names the street or mall when the addresses would give a poor name. One place per street is enough. |
 | `name` | no | |
 | `precision` | no | `address`, `street`, `venue` or `city`. City-level points are drawn hollow and are never counted in a radius or a street. |
 | `source` | no | Where the record came from. |

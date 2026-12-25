@@ -6,7 +6,7 @@ import { CITY_SPAN_KM, cityKey, fold } from './cities.ts'
 import { centre, distanceKm } from './geo.ts'
 import { PRECISIONS, type LngLat, type Place, type Precision } from './types.ts'
 
-export const FIELDS = ['id', 'brand', 'name', 'country', 'city', 'address', 'precision', 'source', 'capturedAt', 'lng', 'lat'] as const
+export const FIELDS = ['id', 'brand', 'name', 'country', 'city', 'address', 'streetName', 'precision', 'source', 'capturedAt', 'lng', 'lat'] as const
 export type Field = (typeof FIELDS)[number]
 export type Mapping = Partial<Record<Field, string>>
 type Row = Record<string, unknown>
@@ -29,6 +29,7 @@ const ALIASES: Record<Field, string[]> = {
   country: ['country', 'kraj', 'countryname', 'countrycode', 'addrcountry'],
   city: ['city', 'miasto', 'town', 'locality', 'addrcity'],
   address: ['addrfull', 'fulladdress', 'address', 'adres', 'addrstreetaddress', 'streetaddress', 'street', 'ulica', 'addrstreet'],
+  streetName: ['streetname'],
   precision: ['precision', 'locationprecision', 'accuracy', 'dokladnosc'],
   source: ['source', 'sourceurl', 'url', 'zrodlo', 'website', 'sourceuri'],
   capturedAt: ['capturedat', 'captured', 'date', 'data', 'snapshotdate'],
@@ -258,6 +259,7 @@ export function importTable(table: Table, mapping: Mapping, fallbackDate = ''): 
     if (given && !known) report('warning', `Unknown precision "${given}". Treated as city level.`)
     const place: Place = {
       id, brand, name, city, address,
+      ...(text(row, 'streetName') && { streetName: text(row, 'streetName') }),
       country: oneSpelling('country', countryName(text(row, 'country'))),
       precision: known ? given as Precision : given ? 'city' : 'address',
       source: text(row, 'source'),

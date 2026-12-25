@@ -11,6 +11,8 @@ export interface Place {
   country: string
   city: string
   address: string
+  /** Names the street or mall this place is on, when the addresses would give a poor name. */
+  streetName?: string
   precision: Precision
   source: string
   capturedAt: string

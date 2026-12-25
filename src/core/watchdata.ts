@@ -17,6 +17,8 @@ export interface WatchFixes {
   partial: Record<string, string>
   exclude: Array<{ id: string; reason: string }>
   set: Array<{ id: string; values: Record<string, string>; reason: string }>
+  /** Better names for streets, each attached to one shop on that street. */
+  streets?: Array<{ id: string; label: string }>
 }
 
 /**
@@ -54,7 +56,7 @@ export interface KeptFeature {
   type: 'Feature'
   properties: {
     id: string; brand: string; name: string; country: string; city: string
-    address: string; precision: string; source: string; capturedAt: string
+    address: string; streetName?: string; precision: string; source: string; capturedAt: string
   }
   geometry: { type: 'Point'; coordinates: LngLat }
 }
@@ -101,9 +103,11 @@ export function buildFeature(file: string, index: number, raw: WatchFeature, fix
   const at = coordinates(where, raw.geometry.coordinates)
   const country = p['addr:country'] ?? ''
   const centre = CENTRES.find(([, code, lng, lat, km]) => code === country && distanceKm(at, [lng, lat]) <= km)
-  const city = centre?.[0] ?? tidy(p['addr:city'])
+  // A corrected city wins over the centre nearby: Sharjah lies next to Dubai.
+  const city = change?.values['addr:city'] ?? centre?.[0] ?? tidy(p['addr:city'])
   // Brands repeat their own name in the branch. What is left says which shop it is.
   const branch = tidy(p.branch ?? p.name).replace(new RegExp(`\\b(${escapeRegExp(brand)}|boutique|corporate)\\b`, 'gi'), ' ').replace(/^[\s\-–,()]+|[\s\-–,(]+$/g, '').replace(/\s+/g, ' ')
+  const street = fixes.streets?.find((s) => s.id === id)?.label
   const link = /^https:\/\//.test(p.website ?? '') ? p.website! : ''
   return {
     id, brand, changed: change !== undefined, excluded: false,
@@ -111,7 +115,7 @@ export function buildFeature(file: string, index: number, raw: WatchFeature, fix
       type: 'Feature',
       properties: {
         id, brand, name: `${brand} ${branch || city}`.trim(),
-        country, city, address: tidy(p['addr:street_address'] ?? p['addr:full']), precision: 'address', source: link, capturedAt: date,
+        country, city, address: tidy(p['addr:street_address'] ?? p['addr:full']), ...(street && { streetName: street }), precision: 'address', source: link, capturedAt: date,
       },
       geometry: { type: 'Point', coordinates: at },
     },

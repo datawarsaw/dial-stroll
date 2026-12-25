@@ -28,10 +28,11 @@ for (const file of readdirSync(folder).filter((f) => f.endsWith('.geojson') && !
     if (built.excluded) { used.add(built.id); return }
     if (!built.feature) return
     kept.push(built.feature)
+    if (built.feature.properties.streetName) used.add(built.id)
     count.kept += 1
   })
 }
-const stale = [...fixes.exclude, ...fixes.set].filter((f) => !used.has(f.id))
+const stale = [...fixes.exclude, ...fixes.set, ...(fixes.streets ?? [])].filter((f) => !used.has(f.id))
 if (stale.length) console.warn('Fixes that match nothing:', stale)
 const header = { type: 'FeatureCollection', source: 'All the Places, https://www.alltheplaces.xyz/', licence: 'CC0-1.0', capturedAt: date }
 writeFileSync(new URL('../public/data/watches.geojson', import.meta.url),
