@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import type { City } from '../core/cities.ts'
 import type { DialPlan } from '../core/dial.ts'
-import { STREET_BRANDS, STREET_GAP_KM, toGpx, walk } from '../core/streets.ts'
+import { STREET_BRANDS, STREET_GAP_KM } from '../core/streets.ts'
 import type { Place } from '../core/types.ts'
 import { Dial } from '../ui/Dial.tsx'
-import { count, download, km } from '../ui/format.ts'
+import { count } from '../ui/format.ts'
 import { whereabouts, WORDS, type Unit } from '../ui/units.ts'
+import { StreetStops } from './StreetStops.tsx'
 
 interface Props {
   shown: Place[]
@@ -16,6 +17,8 @@ interface Props {
   unit: Unit
   areas: City[]
   open: string | null
+  /** The street a phone reader has just come back from. */
+  last: string | null
   /** The bundled list covers only brands with open data, and readers should know. */
   openData: boolean
   onToggle: (brand: string) => void
@@ -26,15 +29,19 @@ interface Props {
   onStreetMap?: () => void
 }
 
-export function ExploreView({ shown, brands, plan, selected, focus, unit, areas, open, openData, onToggle, onClear, onOpen, onPlace, onStreetMap }: Props) {
+export function ExploreView({ shown, brands, plan, selected, focus, unit, areas, open, last, openData, onToggle, onClear, onOpen, onPlace, onStreetMap }: Props) {
   const [all, setAll] = useState(false)
   const max = Math.max(1, brands[0]?.total ?? 0)
   const ranked = [...areas].sort((a, b) =>
     (unit === 'streets' ? b.counts.size - a.counts.size : 0) || b.places.length - a.places.length || a.label.localeCompare(b.label))
   // A linked street can rank far down, and it still has to be on the page.
-  const listed = ranked.filter((area, i) => all || i < 10 || area.key === open)
+  const listed = ranked.filter((area, i) => all || i < 10 || area.key === open || area.key === last)
   const rows = useRef<HTMLUListElement>(null)
-  useEffect(() => { rows.current?.querySelector('.open')?.scrollIntoView({ block: 'nearest' }) }, [])
+  useEffect(() => {
+    const row = rows.current?.querySelector<HTMLElement>('.open, .last')
+    row?.scrollIntoView({ block: 'nearest' })
+    if (row?.classList.contains('last')) row.querySelector('button')?.focus({ preventScroll: true })
+  }, [])
   const [, many] = WORDS[unit]
   return (
     <>
@@ -47,7 +54,7 @@ export function ExploreView({ shown, brands, plan, selected, focus, unit, areas,
         {ranked.length === 0 && <p className="note">Nothing matches. Clear the search or show all brands.</p>}
         <ul className="rows" ref={rows}>
           {listed.map((area) => (
-            <li key={area.key} className={open === area.key ? 'open' : ''}>
+            <li key={area.key} className={open === area.key ? 'open' : last === area.key ? 'last' : ''}>
               <button aria-expanded={open === area.key} onClick={() => onOpen(open === area.key ? null : area)}>
                 <Dial present={new Set(area.counts.keys())} plan={plan} focus={focus}>{String(unit === 'streets' ? area.counts.size : area.places.length)}</Dial>
                 <span><strong>{area.label}</strong><small>{whereabouts(area)}</small></span>
@@ -84,25 +91,15 @@ export function ExploreView({ shown, brands, plan, selected, focus, unit, areas,
 }
 
 function Inside({ area, unit, plan, focus, openData, onPlace, onStreetMap }: { area: City; unit: Unit; plan: DialPlan; focus: string; openData: boolean; onPlace: (p: Place) => void; onStreetMap?: () => void }) {
-  const round = unit === 'streets' ? walk(area.places) : null
-  const places = round?.order ?? [...area.places].sort((a, b) => a.brand.localeCompare(b.brand) || a.name.localeCompare(b.name))
-  const missing = [...plan.slots.keys()].filter((b) => !area.counts.has(b))
-  const List = round ? 'ol' : 'ul'
+  if (unit === 'streets') return <div className="why"><StreetStops street={area} plan={plan} focus={focus} openData={openData} onPlace={onPlace} onStreetMap={onStreetMap} /></div>
+  const places = [...area.places].sort((a, b) => a.brand.localeCompare(b.brand) || a.name.localeCompare(b.name))
   return (
     <div className="why">
-      {round && (
-        <>
-          <p>{missing.length === 0 ? `All ${plan.slots.size} brands in this data are here.` : missing.length <= 12 ? <>Not listed here: {missing.join(', ')}.</> : `${missing.length} brands are not listed here.`}</p>
-          <p>Suggested order, {km(round.km)} in straight lines. These are stops, not walking directions.</p>
-          <button className="button quiet" onClick={() => download(`${area.label}.gpx`, toGpx(`${area.label}, ${area.town}`, round.order), 'application/gpx+xml')}>Save the stops for a phone (GPX)</button>
-          {onStreetMap && <button className="link" onClick={onStreetMap}>Draw the streets (from openfreemap.org)</button>}
-        </>
-      )}
-      <List className="places">
+      <ul className="places">
         {places.map((p) => (
           <li key={p.id}><button className={p.brand === focus ? 'link focus' : 'link'} onClick={() => onPlace(p)}>{p.address ? `${p.name}, ${p.address}` : p.name}</button></li>
         ))}
-      </List>
+      </ul>
       {openData && places[0].capturedAt && <p className="note">As listed on {places[0].capturedAt}. Check address and hours with the brand before you go.</p>}
     </div>
   )

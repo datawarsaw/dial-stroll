@@ -1,11 +1,11 @@
-import { useDeferredValue, useEffect, useMemo, useState } from 'react'
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { buildAffinity, closestBrand } from './core/affinity.ts'
 import { compareSnapshots } from './core/changes.ts'
 import { buildCities, fold, type City } from './core/cities.ts'
 import { assignPositions } from './core/dial.ts'
 import { bounds, centre, circleRing } from './core/geo.ts'
 import { importTable, readTable, tableMapping } from './core/importer.ts'
-import { buildStreets, STREET_BRANDS, streetMatches, walk } from './core/streets.ts'
+import { buildStreets, groupStops, STREET_BRANDS, streetMatches, walk } from './core/streets.ts'
 import { reportSite } from './core/scenario.ts'
 import type { Dataset, LngLat, Place } from './core/types.ts'
 import { findWhitespace, testRanking, type Candidate } from './core/whitespace.ts'
@@ -16,13 +16,16 @@ import { densityCells, resolutionForZoom } from './map/density.ts'
 import { dialId, pinId } from './map/icons.ts'
 import { alignSpelling, type Renames } from './core/brands.ts'
 import { DataDialog } from './ui/DataDialog.tsx'
+import { Dial } from './ui/Dial.tsx'
 import { count } from './ui/format.ts'
-import { WORDS, type Unit } from './ui/units.ts'
+import { useNarrow } from './ui/useNarrow.ts'
+import { whereabouts, WORDS, type Unit } from './ui/units.ts'
 import { PlaceSheet } from './ui/PlaceSheet.tsx'
 import { ChangesView } from './views/ChangesView.tsx'
 import { OverlapView } from './views/OverlapView.tsx'
 import { ExploreView } from './views/ExploreView.tsx'
 import { ScenarioView, type Site } from './views/ScenarioView.tsx'
+import { StreetStops } from './views/StreetStops.tsx'
 import { WhitespaceView } from './views/WhitespaceView.tsx'
 
 const VIEWS = [
@@ -113,7 +116,7 @@ function Workspace({ current, earlier, renames, failure, onRename, onLoad, onBun
   })
 
   useEffect(() => {
-    history.replaceState(null, '', `#${new URLSearchParams({ view, brand: focus, ...(current.bundled === 'example' && { data: 'example' }), ...(current.bundled && unit === 'streets' && openArea && { street: openArea }) })}`)
+    history.replaceState(history.state, '', `#${new URLSearchParams({ view, brand: focus, ...(current.bundled === 'example' && { data: 'example' }), ...(current.bundled && unit === 'streets' && openArea && { street: openArea }) })}`)
   }, [view, focus, current, unit, openArea])
   useEffect(() => {
     if (!placing) return
@@ -191,11 +194,39 @@ function Workspace({ current, earlier, renames, failure, onRename, onLoad, onBun
     return NONE
   }, [view, candidates, openGap, activePair, inCountry, sites, changes, focus, dial])
 
+  // One open street, wherever it is shown: as a line, as numbered stops and, on a phone, as a page of its own.
+  const street = view === 'explore' && unit === 'streets' ? shownAreas.find((s) => s.key === openArea) : undefined
+  // From further away the numbers would pile up, so the street is then a ring like any other.
+  const numbered = street !== undefined && !density && zoom >= 13
+  const stops = useMemo(() => (street && numbered ? groupStops(walk(street.places).order) : NONE), [street, numbered])
+  const narrow = useNarrow()
+  const page = narrow ? street : undefined
+  const [tall, setTall] = useState(false)
+  const last = useRef<string | null>(null)
+  const title = useRef<HTMLHeadingElement>(null)
+  useEffect(() => { title.current?.focus({ preventScroll: true }) }, [page?.key])
+  useEffect(() => {
+    // The phone's own back button closes the street.
+    const back = () => { if (!history.state?.street) { setOpenArea(null); setSheet([]) } }
+    addEventListener('popstate', back)
+    return () => removeEventListener('popstate', back)
+  }, [])
+  const openStreet = (area: City | null) => {
+    if (area && unit === 'streets') {
+      last.current = narrow ? area.key : null
+      setTall(false)
+      if (narrow) history.pushState({ street: true }, '')
+    }
+    setOpenArea(area?.key ?? null)
+    if (area) showCity(area)
+  }
+  const closeStreet = () => { if (history.state?.street) history.back(); else { setOpenArea(null); setSheet([]) } }
+  const grip = useRef(0)
+
   const resolution = resolutionForZoom(zoom)
   const areas = useMemo(() => {
     if (view === 'explore' && density) return densityCells(shown, resolution)
     if (view === 'explore' && unit === 'streets') {
-      const street = shownAreas.find((s) => s.key === openArea)
       return street ? [{
         type: 'Feature' as const, properties: { kind: 'walk' }, geometry: { type: 'LineString' as const, coordinates: walk(street.places).order.map((p) => p.at) },
       }] : NONE
@@ -206,13 +237,16 @@ function Workspace({ current, earlier, renames, failure, onRename, onLoad, onBun
       }))
     }
     return NONE
-  }, [view, density, shown, resolution, sites, activeSite, radius, unit, shownAreas, openArea])
+  }, [view, density, shown, resolution, sites, activeSite, radius, unit, street])
 
   const mapPlaces = useMemo(() => {
-    if (view === 'explore') return density ? NONE : shown
+    if (view === 'explore') return density ? NONE : stops.length ? shown.filter((p) => !street!.places.includes(p)) : shown
     if (view === 'site') return current.places
     return NONE
-  }, [view, density, shown, current])
+  }, [view, density, shown, current, stops, street])
+  const allMarks = useMemo((): Mark[] => (stops.length ? stops.map(({ label, places }, i) => ({
+    ref: `stop:${i}`, at: places[0].at, icon: pinId(label, places.some((p) => p.brand === focus), false), rank: i, always: true,
+  })) : marks), [stops, marks, focus])
   const labels = useMemo(() => allCities.map((c) => ({ label: c.label, at: c.at, rank: -c.places.length })), [allCities])
 
   const showBasemap = (next: Basemap) => { setNotice(''); setBasemap(next) }
@@ -221,7 +255,7 @@ function Workspace({ current, earlier, renames, failure, onRename, onLoad, onBun
     if (box) setCamera({ box, maxZoom })
   }
   const showCity = (city: City) => { setSheet([]); goTo(city.places, city.town === undefined ? 12 : 16.5) }
-  const showPlace = (place: Place) => { setSheet([place]); setCamera({ at: place.at, zoom: Math.max(zoom, 13) }) }
+  const showPlace = (place: Place) => { setSheet([place]); setCamera({ at: place.at, zoom: Math.max(zoom, 13), low: page !== undefined }) }
   const showGap = (c: Candidate) => {
     const next = openGap === c.city.key ? null : c.city.key
     setOpenGap(next)
@@ -246,13 +280,14 @@ function Workspace({ current, earlier, renames, failure, onRename, onLoad, onBun
     if (kind === 'gap') { const c = candidates.find((x) => x.city.key === key); if (c) showGap(c) }
     if (kind === 'city') { const c = inCountry.find((x) => x.key === key); if (c) showCity(c) }
     if (kind === 'site') setActiveSite(Number(key))
+    if (kind === 'stop') setSheet(stops[Number(key)].places)
     if (kind === 'change') { const c = changes?.changes.find((x) => `${x.kind}:${x.place.id}` === key); if (c) setSheet([c.place]) }
   }
 
   const MapView = simple ? FlatMap : AtlasMap
   return (
-    <div className="app">
-      <header className="top">
+    <div className={page ? `app street${tall ? ' tall' : ''}` : 'app'}>
+      {page ? <div className="back"><button onClick={closeStreet}><span aria-hidden="true">‹</span> All streets</button></div> : <header className="top">
         <h1>Dial <span>Stroll</span></h1>
         <label className="brand">Highlight
           <select name="brand" value={focus} onChange={(e) => { setFocus(e.target.value); setPair(null); setOpenGap(null) }}>
@@ -262,15 +297,24 @@ function Workspace({ current, earlier, renames, failure, onRename, onLoad, onBun
         <button className="data" onClick={() => setDataOpen(true)}>
           <strong>{current.name}</strong><span>{current.bundled === 'example' ? 'fictional, open your own' : current.bundled ? 'open your own data' : `${count(current.places.length, 'place')}, change`}</span>
         </button>
-      </header>
+      </header>}
 
-      <nav aria-label="Views">
+      {!page && <nav aria-label="Views">
         {VIEWS.map(([id, label]) => (
           <button key={id} aria-current={view === id ? 'page' : undefined} onClick={() => { setView(id); setPlacing(false); setSheet([]) }}>{label}</button>
         ))}
-      </nav>
+      </nav>}
 
-      <main className="panel">
+      {page ? <main className="panel" key={page.key} data-testid="street">
+        <button className="grip" aria-expanded={tall} aria-label="Show more of the list" onClick={() => setTall(!tall)}
+          onPointerDown={(e) => { grip.current = e.clientY }}
+          onPointerUp={(e) => { const moved = e.clientY - grip.current; if (Math.abs(moved) > 24 && moved > 0 === tall) setTall(!tall) }} />
+        <div className="title">
+          <Dial present={new Set(page.counts.keys())} plan={dial} focus={focus}>{String(page.counts.size)}</Dial>
+          <span><h1 ref={title} tabIndex={-1}>{page.label}</h1><small>{whereabouts(page)}. {count(page.places.length, 'shop')}, {count(page.counts.size, 'brand')}</small></span>
+        </div>
+        <StreetStops street={page} plan={dial} focus={focus} openData={current.bundled === 'open'} onPlace={(p) => { setTall(false); showPlace(p) }} />
+      </main> : <main className="panel">
         {failure && <p className="warn" role="alert">{failure} What was open is still here.</p>}
         {view !== 'site' && (
           <div className="filters">
@@ -295,8 +339,8 @@ function Workspace({ current, earlier, renames, failure, onRename, onLoad, onBun
           </div>
         )}
         {view === 'explore' && (
-          <ExploreView shown={shown} brands={brandRows} plan={dial} selected={selected} focus={focus} unit={unit} areas={shownAreas} open={openArea} openData={current.bundled === 'open'} onStreetMap={basemap === 'plain' && !simple ? () => showBasemap('streets') : undefined}
-            onOpen={(area) => { setOpenArea(area?.key ?? null); if (area) showCity(area) }} onPlace={showPlace} onClear={() => setSelected(new Set())}
+          <ExploreView shown={shown} brands={brandRows} plan={dial} selected={selected} focus={focus} unit={unit} areas={shownAreas} open={openArea} last={last.current} openData={current.bundled === 'open'} onStreetMap={basemap === 'plain' && !simple ? () => showBasemap('streets') : undefined}
+            onOpen={openStreet} onPlace={showPlace} onClear={() => setSelected(new Set())}
             onToggle={(brand) => { const next = new Set(selected); if (!next.delete(brand)) next.add(brand); setSelected(next); setSheet([]) }} />
         )}
         {view === 'gaps' && (
@@ -311,17 +355,17 @@ function Workspace({ current, earlier, renames, failure, onRename, onLoad, onBun
             onRemove={(id) => { setSites(sites.filter((s) => s.id !== id)); if (activeSite === id) setActiveSite(null) }} />
         )}
         {view === 'changes' && <ChangesView report={changes} focus={focus} onPlace={showPlace} onAdd={() => setDataOpen(true)} onExample={current.bundled ? () => onBundled('example') : undefined} />}
-      </main>
+      </main>}
 
       <section className="stage" aria-label="Map">
-        <MapView places={mapPlaces} slots={dial.slots} dialSize={dial.size} focus={focus} marks={marks} areas={areas} labels={labels}
+        <MapView places={mapPlaces} slots={dial.slots} dialSize={dial.size} focus={focus} marks={allMarks} areas={areas} labels={labels}
           basemap={basemap} camera={camera} placing={placing} onPlaces={setSheet} onMark={onMark} onGround={(at) => addSite(at)} onZoom={setZoom}
           onBasemapError={(message) => { setBasemap('plain'); setNotice(`${message} The plain map stays on.`) }} onUnsupported={() => setSimple(true)} />
         <div className="legend">
-          {(view === 'explore' && !density) || view === 'gaps' || view === 'overlap' ? (
+          {page ? null : (view === 'explore' && !density) || view === 'gaps' || view === 'overlap' ? (
             <p><span className="wide">Each brand has its own place on the ring.</span> <span><i className="key here" /> listed</span> <span><i className="key gone" /> not listed</span> <span><i className="key focus" /> {focus}</span>{view === 'gaps' && <> <span><i className="key own" /> {focus} is here</span></>}</p>
           ) : view === 'changes' && changes ? <p><span><i className="symbol opened">+</i> added</span> <span><i className="symbol closed">×</i> removed</span> <span><i className="symbol moved">→</i> moved</span></p> : null}
-          {view === 'explore' && <label><input type="checkbox" name="density" checked={density} onChange={(e) => setDensity(e.target.checked)} /> Density <small className="wide">places per area, not people or sales</small></label>}
+          {view === 'explore' && !page && <label><input type="checkbox" name="density" checked={density} onChange={(e) => setDensity(e.target.checked)} /> Density <small className="wide">places per area, not people or sales</small></label>}
           {simple ? <p>Simple map. The full one needs WebGL2, which is not available here.</p> : <label><input type="checkbox" name="streets" checked={basemap === 'streets'} onChange={(e) => showBasemap(e.target.checked ? 'streets' : 'plain')} /> Street map <small><span className="wide">loads from </span>openfreemap.org</small></label>}
           {notice && <p className="warn" role="alert">{notice}</p>}
         </div>

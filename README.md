@@ -27,7 +27,7 @@ Open the address it prints. It opens with real shops of four brands from an open
 
 | View | Question |
 | --- | --- |
-| Explore | Which streets hold the most brands, and who is missing? Open one for its shops in a suggested order, and save the stops as GPX for a phone. |
+| Explore | Which streets hold the most brands, and who is missing? Open one for its shops in a suggested order, and save the stops as GPX for a phone. The numbers in the list are the numbers on the map. |
 | White space | Which streets or cities have your competitors but not you, and does that say anything about your brand? |
 | Overlap | Which brands are neighbours? |
 | New site | What stands within a radius of a point, and which of your current cities is it like? |

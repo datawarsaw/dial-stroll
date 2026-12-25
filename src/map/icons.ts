@@ -78,7 +78,7 @@ function drawPin(letters: string, focus: boolean, approximate: boolean): ImageDa
   c.strokeStyle = approximate ? colour : '#fff'
   c.stroke()
   c.fillStyle = approximate ? colour : '#fff'
-  c.font = `650 11px ${FONT}`
+  c.font = `650 ${letters.length > 4 ? 7.5 : letters.length > 2 ? 9.5 : 11}px ${FONT}`
   c.fillText(letters, size / 2, size / 2 + 0.5)
   return finish(c)
 }

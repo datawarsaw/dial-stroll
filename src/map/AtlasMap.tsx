@@ -11,7 +11,8 @@ setWorkerUrl(workerUrl)
 
 /** A symbol that stands on its own and never joins a cluster. */
 export interface Mark { ref: string; at: LngLat; icon: string; rank: number; always?: boolean }
-export type Camera = { at: LngLat; zoom: number } | { box: [LngLat, LngLat]; maxZoom?: number }
+/** `low` puts the place under the middle, clear of the card that covers the top of a small map. */
+export type Camera = { at: LngLat; zoom: number; low?: boolean } | { box: [LngLat, LngLat]; maxZoom?: number }
 
 export interface AtlasMapProps {
   places: Place[]
@@ -152,8 +153,10 @@ export function AtlasMap(props: AtlasMapProps) {
     const map = mapRef.current
     if (!map || !camera) return
     const duration = REDUCED.matches ? 0 : 900
+    // The layout may have changed in the same step, and the fit needs the new size.
+    map.resize()
     if ('box' in camera) map.fitBounds(camera.box, { padding: map.getContainer().clientWidth < 700 ? { top: 45, bottom: 85, left: 50, right: 60 } : 60, maxZoom: camera.maxZoom ?? 13, duration })
-    else map.flyTo({ center: camera.at, zoom: camera.zoom, duration })
+    else map.flyTo({ center: camera.at, zoom: camera.zoom, offset: [0, camera.low ? map.getContainer().clientHeight * 0.26 : 0], duration })
   }, [camera])
 
   return <div ref={container} className={props.placing ? 'map placing' : 'map'} data-testid="map" />

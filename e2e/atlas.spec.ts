@@ -20,6 +20,12 @@ const clickMap = async (page: Page, at: [number, number]) => {
   await page.mouse.click(box.x + x, box.y + y)
 }
 
+/** On a phone an open street is a page of its own. */
+const leaveStreet = async (page: Page) => {
+  const back = page.getByRole('button', { name: 'All streets' })
+  if (await back.isVisible()) await back.click()
+}
+
 let outside: string[]
 let problems: string[]
 test.beforeEach(async ({ page }) => {
@@ -44,11 +50,14 @@ test('opens without contacting anyone', async ({ page }) => {
 test('a street opens with its walk, and the walk can be saved', async ({ page }) => {
   await page.locator('ul.rows > li > button').first().click()
   await settle(page)
-  await expect(page.locator('.why')).toContainText('Suggested order')
+  await expect(page.locator('main')).toContainText('Suggested order')
   await expect.poll(() => page.evaluate(() => window.atlasMap.queryRenderedFeatures({ layers: ['area-line'] }).length)).toBeGreaterThan(0)
   const saved = page.waitForEvent('download')
   await page.getByRole('button', { name: /Save the stops/ }).click()
   expect((await saved).suggestedFilename()).toMatch(/\.gpx$/)
+  // The stops in the list are the numbers on the map.
+  await expect.poll(() => page.evaluate(() => window.atlasMap.queryRenderedFeatures({ layers: ['fixed'] }).length)).toBeGreaterThan(1)
+  await leaveStreet(page)
   // The same lens in the other views.
   await page.getByRole('button', { name: 'White space' }).click()
   await expect(page.getByTestId('gaps')).toContainText(/streets? without/)
@@ -82,6 +91,7 @@ test('a street is found by its name without accents, and its link opens it again
   await settle(page)
   const link = page.url()
   expect(link).toContain('street=')
+  await leaveStreet(page)
   await search.fill('ginza')
   await expect(page.locator('ul.rows')).not.toContainText('Rhône')
   await settle(page)
@@ -89,7 +99,8 @@ test('a street is found by its name without accents, and its link opens it again
   await page.goto('about:blank')
   await page.goto(link)
   await settle(page)
-  await expect(page.locator('.why')).toContainText('Omega')
+  await expect(page.locator('main')).toContainText('Suggested order')
+  await expect(page.locator('.stops')).toContainText('Omega')
 })
 
 test('data that fails to load leaves the open data in place', async ({ page }) => {
@@ -165,6 +176,7 @@ test('keyboard alone: a place, a pair of brands and a new site', async ({ page }
   await page.locator('ul.rows > li > button').first().press('Enter')
   await page.locator('.places button').first().press('Enter')
   await expect(page.getByTestId('sheet')).toContainText('Position')
+  await leaveStreet(page)
   await page.getByRole('button', { name: 'Overlap' }).press('Enter')
   const matrix = page.getByRole('grid')
   await expect(matrix.locator('button[tabindex="0"]')).toHaveCount(1)
@@ -302,15 +314,40 @@ test('without WebGL2 a simple map takes over and every view still works', async 
   const box = (await map.boundingBox())!
   for (let i = 0; i < 8 && !(await page.getByTestId('sheet').isVisible()); i += 1) await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
   await expect(page.getByTestId('sheet')).toBeVisible()
+  await page.getByRole('button', { name: 'Close' }).click()
+  await leaveStreet(page)
   for (const name of ['White space', 'Overlap', 'Changes', 'New site']) await page.getByRole('navigation').getByRole('button', { name }).click()
   await page.getByRole('button', { name: 'Place a site' }).click()
-  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 3)
+  const now = (await map.boundingBox())!
+  await page.mouse.click(now.x + now.width / 2, now.y + now.height / 3)
   await expect(page.getByTestId('sites')).toContainText('Site 1')
   await page.getByRole('button', { name: 'Place another site' }).press('Enter')
   await page.locator('canvas').press('ArrowRight')
   await page.locator('canvas').press('Enter')
   await expect(page.getByTestId('sites')).toContainText('Site 2')
   expect(outside).toEqual([])
+})
+
+test('on a phone the street is a page, and the back button leaves it', async ({ page }) => {
+  test.skip(page.viewportSize()!.width > 820, 'phone only')
+  const row = page.locator('ul.rows > li > button').nth(2)
+  const name = await row.locator('strong').innerText()
+  await row.click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(name)
+  const map = page.getByTestId('map')
+  const before = (await map.boundingBox())!.height
+  await page.getByRole('button', { name: 'Show more of the list' }).click()
+  await expect.poll(async () => (await map.boundingBox())!.height).toBeLessThan(before)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
+  // Choosing a stop gives the map its room back.
+  await page.locator('.stops button').first().click()
+  await expect(page.getByTestId('sheet')).toBeVisible()
+  await expect.poll(async () => (await map.boundingBox())!.height).toBe(before)
+  await page.goBack()
+  await expect(page.getByTestId('sheet')).toHaveCount(0)
+  await expect(page.getByTestId('shown')).toBeVisible()
+  await expect(row).toBeFocused()
+  expect(page.url()).not.toContain('street=')
 })
 
 test('nothing spills sideways', async ({ page }) => {

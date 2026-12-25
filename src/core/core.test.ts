@@ -9,7 +9,7 @@ import { assignPositions, MAX_POSITIONS, monogram } from './dial.ts'
 import { bounds, centre, circleRing, distanceKm } from './geo.ts'
 import { cityFromAddress, countryName, importTable, joinTables, parseCsv, readTable, summarise, tableMapping, toCsv, toGeoJson } from './importer.ts'
 import { reportSite } from './scenario.ts'
-import { buildStreets, streetMatches, streetName, toGpx, walk } from './streets.ts'
+import { buildStreets, groupStops, streetMatches, streetName, toGpx, walk } from './streets.ts'
 import type { Place } from './types.ts'
 import { auc, findWhitespace, testRanking } from './whitespace.ts'
 import { buildFeature, escapeRegExp } from './watchdata.ts'
@@ -452,4 +452,9 @@ test('a street name given in the data wins over the addresses, and survives an i
   assert.equal(buildStreets(places)[0].label, 'Bluewater')
   assert.equal(buildStreets(places.map(({ streetName: _, ...p }) => p))[0].label, 'Rose Gallery')
   assert.equal(read('x.geojson', toGeoJson(places)).places[0].streetName, 'Bluewater')
+})
+
+test('stops that are a few steps apart share one number', () => {
+  const order = [[0, 0], [0.002, 0], [0.00205, 0], [0.004, 0]].map(([lng, lat], i) => place(`B${i}`, 'X', { at: [lng, lat] }))
+  assert.deepEqual(groupStops(order).map((g) => g.label), ['1', '2-3', '4'])
 })

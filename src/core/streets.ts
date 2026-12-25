@@ -95,6 +95,17 @@ export function streetName(places: readonly Place[], town: string): string | nul
   return name && !/\p{Ll}/u.test(name) ? name.toLowerCase().replace(/(^|[^\p{L}\d'’])(\p{L})/gu, (all) => all.toUpperCase()) : name
 }
 
+/** Stops of a walk too close to draw apart share one symbol, such as 4-5. */
+export function groupStops(order: readonly Place[], apartKm = 0.025): Array<{ label: string; places: Place[] }> {
+  const groups: Array<{ first: number; places: Place[] }> = []
+  order.forEach((place, i) => {
+    const group = groups.at(-1)
+    if (group && distanceKm(group.places[0].at, place.at) < apartKm) group.places.push(place)
+    else groups.push({ first: i + 1, places: [place] })
+  })
+  return groups.map(({ first, places }) => ({ label: places.length > 1 ? `${first}-${first + places.length - 1}` : String(first), places }))
+}
+
 /** A short round of the places in visiting order. Straight lines, so a real walk is longer. */
 export function walk(places: readonly Place[]): { order: Place[]; km: number } {
   if (places.length < 2) return { order: [...places], km: 0 }
