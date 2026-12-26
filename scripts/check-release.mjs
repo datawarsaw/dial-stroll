@@ -24,7 +24,7 @@ if (existsSync('dist')) {
   }
 }
 
-const REAL_BRANDS = /\b(rolex|omega watches|cartier|patek|audemars|vacheron|jaeger-?lecoultre|panerai|breitling|tag heuer|hublot|grand seiko|richard mille)\b/i
+const REAL_BRANDS = /\b(rolex|omega watches|cartier|patek|audemars|vacheron|jaeger-?lecoultre|panerai|breitling|tag heuer|hublot|grand seiko|richard mille|louis vuitton|montblanc|tiffany)\b/i
 const PRIVATE = /[A-Z]:\\(AI|Users)\\|pages\.dev|maptiler|notion\.(so|com)|linear\.app/i
 const SECRET = /(api[_-]?key|secret|password)\s*[:=]\s*['"][^'"]{8,}|gh[pousr]_[A-Za-z0-9]{20,}|-----BEGIN [A-Z ]*PRIVATE KEY/i
 // Hosts the app may name. The second line is only text inside libraries: namespaces, help links, examples.
@@ -32,7 +32,7 @@ const SECRET = /(api[_-]?key|secret|password)\s*[:=]\s*['"][^'"]{8,}|gh[pousr]_[
 const HOSTS = new Set(['tiles.openfreemap.org', 'www.alltheplaces.xyz', 'example.com', '127.0.0.1',
   'www.w3.org', 'www.topografix.com', 'github.com', 'maplibre.invalid', 'maplibre.org', 'react.dev', 'wiki.openstreetmap.org'])
 /** The open watch data and what describes it. Only these may name real brands and link to their sites. */
-const OPEN_DATA = /^((public|dist)\/data\/watches\.geojson|scripts\/watch-data-fixes\.json|docs\/data\.md)$/
+const OPEN_DATA = /^((public|dist)\/data\/(watches|houses)\.geojson|scripts\/watch-data-fixes\.json|docs\/data\.md)$/
 const CONTACT = /[\w.+-]+@[\w-]+\.[a-z]{2,}|"(phone|email|opening_hours)"/i
 const TEXT = /\.(ts|tsx|js|mjs|json|geojson|css|html|md|svg|yml|txt)$/
 /** Extensionless files such as _headers, LICENSE and NOTICE are text too. */

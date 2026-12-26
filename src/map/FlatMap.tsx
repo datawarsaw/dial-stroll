@@ -1,7 +1,7 @@
 /** A plain 2D map for browsers without WebGL2. It takes the same input as the full map. */
 import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import type { FeatureCollection, Geometry, Position } from 'geojson'
-import { dialId, drawIcon, FOCUS, INK, PIXEL_RATIO, pinId, STEEL } from './icons.ts'
+import { ALSO_ZOOM, alsoId, dialId, drawIcon, FOCUS, INK, MUTED, PIXEL_RATIO, pinId, STEEL } from './icons.ts'
 import { monogram } from '../core/dial.ts'
 import { bounds, wrapLng } from '../core/geo.ts'
 import type { LngLat, Place } from '../core/types.ts'
@@ -43,7 +43,7 @@ export function FlatMap(props: AtlasMapProps) {
   const [size, setSize] = useState<[number, number]>([0, 0])
   const [view, setView] = useState<View>({ at: [12, 30], zoom: 1.1 })
   const [ground, setGround] = useState<{ land: [number, number][][]; borders: [number, number][][] }>({ land: [], borders: [] })
-  const { places, marks, areas, labels, slots, dialSize, focus, camera, placing, onZoom } = props
+  const { places, also, marks, areas, labels, slots, dialSize, focus, camera, placing, onZoom } = props
 
   const move = (at: LngLat, zoom: number) => setView({ at: [wrapLng(at[0]), clamp(at[1], -80, 80)], zoom: clamp(zoom, MIN, MAX) })
   /** Same fit padding as AtlasMap: on a phone the legend sits at the bottom left. */
@@ -139,6 +139,16 @@ export function FlatMap(props: AtlasMapProps) {
       found.push({ x, y, r: w / 2, act })
     }
 
+    for (const place of also) {
+      const at = spot(place.at)
+      if (!at) continue
+      if (view.zoom >= ALSO_ZOOM) { put(alsoId(monogram(place.brand)), ...at, () => props.onPlaces([place])); continue }
+      c.beginPath()
+      c.arc(...at, 2.5, 0, 2 * Math.PI)
+      c.fillStyle = MUTED
+      c.fill()
+    }
+
     // Places closer than a symbol is wide are drawn as one. A grid keeps large files quick.
     const cells = new Map<string, Array<{ x: number; y: number; members: Place[] }>>()
     for (const place of places) {
@@ -192,7 +202,7 @@ export function FlatMap(props: AtlasMapProps) {
       }
     }
     hits.current = found
-  }, [size, view, ground, places, marks, areas, labels, slots, dialSize, focus])
+  }, [size, view, ground, places, also, marks, areas, labels, slots, dialSize, focus])
 
   const spotOf = (e: PointerEvent): [number, number] => {
     const box = canvas.current!.getBoundingClientRect()

@@ -95,6 +95,16 @@ export function streetName(places: readonly Place[], town: string): string | nul
   return name && !/\p{Ll}/u.test(name) ? name.toLowerCase().replace(/(^|[^\p{L}\d'’])(\p{L})/gu, (all) => all.toUpperCase()) : name
 }
 
+/** Shops of another list on this street, at most one per brand: the one nearest to a place on it. */
+export function alongside(places: readonly Place[], others: readonly Place[]): Place[] {
+  const nearest = new Map<string, { place: Place; km: number }>()
+  for (const place of others) {
+    const km = Math.min(...places.map((p) => distanceKm(p.at, place.at)))
+    if (km <= STREET_GAP_KM && km < (nearest.get(place.brand)?.km ?? Infinity)) nearest.set(place.brand, { place, km })
+  }
+  return [...nearest.values()].map((n) => n.place).sort((a, b) => a.brand.localeCompare(b.brand))
+}
+
 /** Stops of a walk too close to draw apart share one symbol, such as 4-5. */
 export function groupStops(order: readonly Place[], apartKm = 0.025): Array<{ label: string; places: Place[] }> {
   const groups: Array<{ first: number; places: Place[] }> = []

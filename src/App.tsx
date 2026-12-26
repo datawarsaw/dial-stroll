@@ -5,7 +5,7 @@ import { buildCities, fold, type City } from './core/cities.ts'
 import { assignPositions } from './core/dial.ts'
 import { bounds, centre, circleRing } from './core/geo.ts'
 import { importTable, readTable, tableMapping } from './core/importer.ts'
-import { buildStreets, groupStops, STREET_BRANDS, streetMatches, walk } from './core/streets.ts'
+import { alongside, buildStreets, groupStops, STREET_BRANDS, streetMatches, walk } from './core/streets.ts'
 import { reportSite } from './core/scenario.ts'
 import type { Dataset, LngLat, Place } from './core/types.ts'
 import { findWhitespace, testRanking, type Candidate } from './core/whitespace.ts'
@@ -108,6 +108,9 @@ function Workspace({ current, earlier, renames, failure, onRename, onLoad, onBun
   const [dataOpen, setDataOpen] = useState(false)
   const [notice, setNotice] = useState('')
   const [simple, setSimple] = useState(false)
+  // Other luxury houses that also make watches. Loaded on request, drawn beside the atlas and never counted in it.
+  const [houses, setHouses] = useState<Place[]>(NONE)
+  const [alsoOn, setAlsoOn] = useState(false)
   const [zoom, setZoom] = useState(1.7)
   const [camera, setCamera] = useState<Camera | null>(() => {
     if (linked) return { box: bounds(linked.places.map((p) => p.at))!, maxZoom: 16.5 }
@@ -249,6 +252,14 @@ function Workspace({ current, earlier, renames, failure, onRename, onLoad, onBun
   })) : marks), [stops, marks, focus])
   const labels = useMemo(() => allCities.map((c) => ({ label: c.label, at: c.at, rank: -c.places.length })), [allCities])
 
+  const showAlso = (on: boolean) => {
+    setNotice('')
+    setSheet([])
+    setAlsoOn(on)
+    if (on && !houses.length) loadBundled('houses.geojson', '', 'open').then((d) => setHouses(d.places)).catch((error: Error) => { setAlsoOn(false); setNotice(error.message) })
+  }
+  const also = alsoOn && view === 'explore' && !density ? houses : NONE
+  const besides = useMemo(() => (street && also.length ? alongside(street.places, also) : NONE), [street, also])
   const showBasemap = (next: Basemap) => { setNotice(''); setBasemap(next) }
   const goTo = (places: readonly Place[], maxZoom = 12) => {
     const box = bounds(places.map((p) => p.at))
@@ -313,7 +324,7 @@ function Workspace({ current, earlier, renames, failure, onRename, onLoad, onBun
           <Dial present={new Set(page.counts.keys())} plan={dial} focus={focus}>{String(page.counts.size)}</Dial>
           <span><h1 ref={title} tabIndex={-1}>{page.label}</h1><small>{whereabouts(page)}. {count(page.places.length, 'shop')}, {count(page.counts.size, 'brand')}</small></span>
         </div>
-        <StreetStops street={page} plan={dial} focus={focus} openData={current.bundled === 'open'} onPlace={(p) => { setTall(false); showPlace(p) }} />
+        <StreetStops street={page} plan={dial} focus={focus} openData={current.bundled === 'open'} also={besides} onPlace={(p) => { setTall(false); showPlace(p) }} />
       </main> : <main className="panel">
         {failure && <p className="warn" role="alert">{failure} What was open is still here.</p>}
         {view !== 'site' && (
@@ -339,7 +350,7 @@ function Workspace({ current, earlier, renames, failure, onRename, onLoad, onBun
           </div>
         )}
         {view === 'explore' && (
-          <ExploreView shown={shown} brands={brandRows} plan={dial} selected={selected} focus={focus} unit={unit} areas={shownAreas} open={openArea} last={last.current} openData={current.bundled === 'open'} onStreetMap={basemap === 'plain' && !simple ? () => showBasemap('streets') : undefined}
+          <ExploreView shown={shown} brands={brandRows} plan={dial} selected={selected} focus={focus} unit={unit} areas={shownAreas} open={openArea} last={last.current} openData={current.bundled === 'open'} also={besides} onStreetMap={basemap === 'plain' && !simple ? () => showBasemap('streets') : undefined}
             onOpen={openStreet} onPlace={showPlace} onClear={() => setSelected(new Set())}
             onToggle={(brand) => { const next = new Set(selected); if (!next.delete(brand)) next.add(brand); setSelected(next); setSheet([]) }} />
         )}
@@ -358,7 +369,7 @@ function Workspace({ current, earlier, renames, failure, onRename, onLoad, onBun
       </main>}
 
       <section className="stage" aria-label="Map">
-        <MapView places={mapPlaces} slots={dial.slots} dialSize={dial.size} focus={focus} marks={allMarks} areas={areas} labels={labels}
+        <MapView places={mapPlaces} also={also} slots={dial.slots} dialSize={dial.size} focus={focus} marks={allMarks} areas={areas} labels={labels}
           basemap={basemap} camera={camera} placing={placing} onPlaces={setSheet} onMark={onMark} onGround={(at) => addSite(at)} onZoom={setZoom}
           onBasemapError={(message) => { setBasemap('plain'); setNotice(`${message} The plain map stays on.`) }} onUnsupported={() => setSimple(true)} />
         <div className="legend">
@@ -366,10 +377,11 @@ function Workspace({ current, earlier, renames, failure, onRename, onLoad, onBun
             <p><span className="wide">Each brand has its own place on the ring.</span> <span><i className="key here" /> listed</span> <span><i className="key gone" /> not listed</span> <span><i className="key focus" /> {focus}</span>{view === 'gaps' && <> <span><i className="key own" /> {focus} is here</span></>}</p>
           ) : view === 'changes' && changes ? <p><span><i className="symbol opened">+</i> added</span> <span><i className="symbol closed">×</i> removed</span> <span><i className="symbol moved">→</i> moved</span></p> : null}
           {view === 'explore' && !page && <label><input type="checkbox" name="density" checked={density} onChange={(e) => setDensity(e.target.checked)} /> Density <small className="wide">places per area, not people or sales</small></label>}
+          {view === 'explore' && current.bundled === 'open' && !density && <label><input type="checkbox" name="also" checked={alsoOn} onChange={(e) => showAlso(e.target.checked)} /> Also make watches <small className="wide">other luxury houses, not counted</small></label>}
           {simple ? <p>Simple map. The full one needs WebGL2, which is not available here.</p> : <label><input type="checkbox" name="streets" checked={basemap === 'streets'} onChange={(e) => showBasemap(e.target.checked ? 'streets' : 'plain')} /> Street map <small><span className="wide">loads from </span>openfreemap.org</small></label>}
           {notice && <p className="warn" role="alert">{notice}</p>}
         </div>
-        {sheet.length > 0 && <PlaceSheet places={sheet} focus={focus} onClose={() => setSheet([])} onPick={(p) => setSheet([p])} />}
+        {sheet.length > 0 && <PlaceSheet places={sheet} focus={focus} uncounted={houses.includes(sheet[0])} onClose={() => setSheet([])} onPick={(p) => setSheet([p])} />}
       </section>
       {dataOpen && <DataDialog current={current} earlier={earlier} renames={renames} onRename={onRename} onClose={() => setDataOpen(false)}
         onBundled={(which) => { setDataOpen(false); onBundled(which) }} onLoad={(d, as) => { setDataOpen(false); onLoad(d, as) }} />}

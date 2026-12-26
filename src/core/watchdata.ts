@@ -16,6 +16,10 @@ export interface WatchFixes {
   /** Lists left out whole: an incomplete brand would look absent from streets where it has a shop. */
   partial: Record<string, string>
   exclude: Array<{ id: string; reason: string }>
+  /** The name people use, where the list has the company's. */
+  brands?: Record<string, string>
+  /** Entries of one list that are not shops, told by their name. */
+  skip?: Array<{ list: string; name: string; reason: string }>
   set: Array<{ id: string; values: Record<string, string>; reason: string }>
   /** Better names for streets, each attached to one shop on that street. */
   streets?: Array<{ id: string; label: string }>
@@ -96,17 +100,18 @@ export function buildFeature(file: string, index: number, raw: WatchFeature, fix
   const id = `${file.replace('.geojson', '')}:${ref.replace(/^.*#/, '')}`
   const change = fixes.set.find((f) => f.id === id)
   const p = { ...raw.properties, ...change?.values }
-  const brand = p.brand
+  const brand = fixes.brands?.[p.brand ?? ''] ?? p.brand
   if (typeof brand !== 'string' || brand.trim() === '') throw new Error(`${where}: no brand.`)
   if (fixes.exclude.some((f) => f.id === id)) return { id, brand, changed: change !== undefined, excluded: true, feature: null }
-  if (raw.geometry?.type !== 'Point') return { id, brand, changed: change !== undefined, excluded: false, feature: null }
+  const skipped = fixes.skip?.some((s) => id.startsWith(`${s.list}:`) && new RegExp(s.name, 'i').test(p.branch ?? p.name ?? ''))
+  if (skipped || raw.geometry?.type !== 'Point') return { id, brand, changed: change !== undefined, excluded: false, feature: null }
   const at = coordinates(where, raw.geometry.coordinates)
   const country = p['addr:country'] ?? ''
   const centre = CENTRES.find(([, code, lng, lat, km]) => code === country && distanceKm(at, [lng, lat]) <= km)
   // A corrected city wins over the centre nearby: Sharjah lies next to Dubai.
   const city = change?.values['addr:city'] ?? centre?.[0] ?? tidy(p['addr:city'])
-  // Brands repeat their own name in the branch. What is left says which shop it is.
-  const branch = tidy(p.branch ?? p.name).replace(new RegExp(`\\b(${escapeRegExp(brand)}|boutique|corporate)\\b`, 'gi'), ' ').replace(/^[\s\-–,()]+|[\s\-–,(]+$/g, '').replace(/\s+/g, ' ')
+  // Japanese lists put a remark on opening hours in the name. Brands repeat their own name in the branch. What is left says which shop it is.
+  const branch = tidy((p.branch ?? p.name)?.replace(/\s*[(（][^)）]*営業時間[^)）]*[)）]/, '')).replace(new RegExp(`\\b(${escapeRegExp(brand)}( & co\\b\\.?)?|boutique|corporate)(?!\\p{L})`, 'giu'), ' ').replace(/^[\s\-–,()]+|[\s\-–,(]+$/g, '').replace(/\s+/g, ' ')
   const street = fixes.streets?.find((s) => s.id === id)?.label
   const link = /^https:\/\//.test(p.website ?? '') ? p.website! : ''
   return {

@@ -5,7 +5,7 @@ import type { Feature, FeatureCollection, LineString, Point, Polygon } from 'geo
 import { monogram } from '../core/dial.ts'
 import type { LngLat, Place } from '../core/types.ts'
 import { plainStyle, streetStyle, type Basemap } from './basemap.ts'
-import { drawIcon, PIXEL_RATIO, pinId } from './icons.ts'
+import { ALSO_ZOOM, alsoId, drawIcon, MUTED, PIXEL_RATIO, pinId } from './icons.ts'
 
 setWorkerUrl(workerUrl)
 
@@ -16,6 +16,8 @@ export type Camera = { at: LngLat; zoom: number; low?: boolean } | { box: [LngLa
 
 export interface AtlasMapProps {
   places: Place[]
+  /** Shown on request, never clustered or counted. */
+  also: Place[]
   slots: Map<string, number>
   dialSize: number
   focus: string
@@ -81,12 +83,12 @@ export function AtlasMap(props: AtlasMapProps) {
       // A newer click, view or dataset overrides an answer that is still on its way.
       const outdated = () => click !== clicks || latest.current.places !== now.places
       if (now.placing) { now.onGround([event.lngLat.lng, event.lngLat.lat]); return }
-      const layers = ['fixed', 'marks', 'pins', 'clusters'].filter((id) => map.getLayer(id))
+      const layers = [...CLICKABLE].filter((id) => map.getLayer(id))
       const hit = map.queryRenderedFeatures(event.point, { layers })[0]
       if (!hit) return
       if (hit.layer.id === 'marks' || hit.layer.id === 'fixed') { now.onMark(String(hit.properties.ref)); return }
-      if (hit.layer.id === 'pins') {
-        const place = now.places.find((p) => p.id === hit.properties.id)
+      if (hit.layer.id === 'pins' || hit.layer.id === 'also') {
+        const place = (hit.layer.id === 'also' ? now.also : now.places).find((p) => p.id === hit.properties.id)
         if (place) now.onPlaces([place])
         return
       }
@@ -105,7 +107,7 @@ export function AtlasMap(props: AtlasMapProps) {
       } catch { /* The data changed between the click and the answer. The next click works. */ }
     })
     map.on('mousemove', (event) => {
-      const layers = ['fixed', 'marks', 'pins', 'clusters'].filter((id) => map.getLayer(id))
+      const layers = [...CLICKABLE].filter((id) => map.getLayer(id))
       const over = layers.length > 0 && map.queryRenderedFeatures(event.point, { layers }).length > 0
       map.getCanvas().style.cursor = latest.current.placing ? 'crosshair' : over ? 'pointer' : ''
     })
@@ -120,7 +122,7 @@ export function AtlasMap(props: AtlasMapProps) {
     return () => { map.remove(); mapRef.current = null }
   }, [])
 
-  const { places, marks, areas, labels, focus, slots, dialSize, camera, basemap } = props
+  const { places, also, marks, areas, labels, focus, slots, dialSize, camera, basemap } = props
 
   useEffect(() => {
     const map = mapRef.current
@@ -134,7 +136,7 @@ export function AtlasMap(props: AtlasMapProps) {
   useEffect(() => {
     const map = mapRef.current
     if (map?.getSource('places')) pushData(map, latest.current)
-  }, [places, marks, areas, labels])
+  }, [places, also, marks, areas, labels])
 
   const shown = useRef<Basemap>('plain')
   useEffect(() => {
@@ -162,8 +164,9 @@ export function AtlasMap(props: AtlasMapProps) {
   return <div ref={container} className={props.placing ? 'map placing' : 'map'} data-testid="map" />
 }
 
-const OURS = ['fixed', 'marks', 'pins', 'clusters', 'labels', 'area-line', 'area-fill']
-const SOURCES = ['places', 'marks', 'areas', 'labels']
+const CLICKABLE = ['fixed', 'marks', 'pins', 'clusters', 'also']
+const OURS = [...CLICKABLE, 'also-far', 'labels', 'area-line', 'area-fill']
+const SOURCES = ['places', 'also', 'marks', 'areas', 'labels']
 
 function removeLayers(map: MapLibre): void {
   for (const id of OURS) if (map.getLayer(id)) map.removeLayer(id)
@@ -174,6 +177,7 @@ function addLayers(map: MapLibre, { dialSize, slots, focus }: AtlasMapProps): vo
   const empty = collection([])
   const positions = Array.from({ length: dialSize }, (_, i) => i)
   map.addSource('areas', { type: 'geojson', data: empty })
+  map.addSource('also', { type: 'geojson', data: empty })
   map.addSource('labels', { type: 'geojson', data: empty })
   map.addSource('marks', { type: 'geojson', data: empty })
   map.addSource('places', {
@@ -203,6 +207,11 @@ function addLayers(map: MapLibre, { dialSize, slots, focus }: AtlasMapProps): vo
       paint: { 'text-color': '#33426b', 'text-halo-color': '#edf0f3', 'text-halo-width': 1.6 },
     })
   }
+  map.addLayer({
+    id: 'also-far', type: 'circle', source: 'also', maxzoom: ALSO_ZOOM,
+    paint: { 'circle-radius': 2.5, 'circle-color': MUTED, 'circle-stroke-color': '#fff', 'circle-stroke-width': 0.8 },
+  })
+  map.addLayer({ id: 'also', type: 'symbol', source: 'also', minzoom: ALSO_ZOOM, layout: { 'icon-image': ['get', 'icon'], 'icon-allow-overlap': true } })
   const focusSlot = slots.get(focus) ?? -1
   map.addLayer({
     id: 'clusters', type: 'symbol', source: 'places', filter: ['has', 'point_count'],
@@ -228,6 +237,7 @@ function pushData(map: MapLibre, props: AtlasMapProps): void {
   set('places', props.places.map((p) => point(p.at, {
     id: p.id, slot: props.slots.get(p.brand) ?? 0, icon: pinId(monogram(p.brand), p.brand === props.focus, p.precision === 'city'),
   })))
+  set('also', props.also.map((p) => point(p.at, { id: p.id, icon: alsoId(monogram(p.brand)) })))
   set('marks', props.marks.map((m) => point(m.at, { ref: m.ref, icon: m.icon, rank: m.rank, always: m.always ?? false })))
   set('areas', props.areas)
   set('labels', props.labels.map((l) => point(l.at, { label: l.label, rank: l.rank })))

@@ -84,6 +84,7 @@ ol.stops { list-style: none; padding: 0; }
 .stops button::before { content: counter(stop); position: absolute; inset-inline-start: 0; inline-size: 1.5rem; block-size: 1.5rem; border-radius: 50%; background: var(--mark); color: #fff; box-shadow: 0 0 0 2px #fff; display: grid; place-items: center; font-size: .75rem; font-weight: 650; }
 .stops button:hover strong { text-decoration: underline; text-underline-offset: 3px; }
 .stops small { display: block; }
+.besides button { display: inline; inline-size: auto; }
 .stops .leg { padding-block: .15rem; }
 .rows em { font-style: normal; color: var(--focus); display: block; }
 .places .focus { color: var(--focus); }
@@ -201,7 +202,7 @@ dialog footer { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; border-block-
   .back :focus-visible { outline-color: #fff; outline-offset: -4px; }
   .street .panel { border-block-start: 1px solid var(--line); border-radius: 12px 12px 0 0; margin-block-start: -12px; background: #fff; z-index: 1; padding-block-start: 0; font-size: .9375rem; }
   .street .panel > .button, .street .panel > .link { align-self: start; }
-  .street .legend { inset-block-end: 1.15rem; }
+  .street .legend { inset-block-end: 1.15rem; max-inline-size: calc(100% - .8rem); column-gap: .6rem; }
   .street.tall .legend { display: none; }
   .grip { position: sticky; inset-block-start: 0; z-index: 1; background: #fff; min-block-size: 1.75rem; margin-inline: -.9rem; display: grid; place-items: center; touch-action: none; }
   .grip::before { content: ""; inline-size: 2.5rem; block-size: 4px; border-radius: 2px; background: #8391b3; }

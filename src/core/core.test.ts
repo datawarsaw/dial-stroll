@@ -9,7 +9,7 @@ import { assignPositions, MAX_POSITIONS, monogram } from './dial.ts'
 import { bounds, centre, circleRing, distanceKm } from './geo.ts'
 import { cityFromAddress, countryName, importTable, joinTables, parseCsv, readTable, summarise, tableMapping, toCsv, toGeoJson } from './importer.ts'
 import { reportSite } from './scenario.ts'
-import { buildStreets, groupStops, streetMatches, streetName, toGpx, walk } from './streets.ts'
+import { alongside, buildStreets, groupStops, streetMatches, streetName, toGpx, walk } from './streets.ts'
 import type { Place } from './types.ts'
 import { auc, findWhitespace, testRanking } from './whitespace.ts'
 import { buildFeature, escapeRegExp } from './watchdata.ts'
@@ -457,4 +457,16 @@ test('a street name given in the data wins over the addresses, and survives an i
 test('stops that are a few steps apart share one number', () => {
   const order = [[0, 0], [0.002, 0], [0.00205, 0], [0.004, 0]].map(([lng, lat], i) => place(`B${i}`, 'X', { at: [lng, lat] }))
   assert.deepEqual(groupStops(order).map((g) => g.label), ['1', '2-3', '4'])
+})
+
+test('shops of an uncounted list stand beside a street once per brand, and only when near', () => {
+  const street = [place('A', 'X', { at: [0, 0] }), place('B', 'X', { at: [0.001, 0] })]
+  const others = [place('Z', 'X', { at: [0.002, 0] }), place('Z', 'X', { at: [0.0011, 0] }), place('Y', 'X', { at: [0, 0.0001] }), place('W', 'X', { at: [0.01, 0] })]
+  assert.deepEqual(alongside(street, others), [others[2], others[1]])
+})
+test('entries that are not shops are skipped by name, in their own list only', () => {
+  const fixes = { partial: {}, exclude: [], set: [], skip: [{ list: 'alfa', name: '\\bltd\\b', reason: 'test' }] }
+  const raw = { properties: { ref: '7', brand: 'Alfa', branch: 'Partner Ltd' }, geometry: { type: 'Point', coordinates: [2, 48] } }
+  assert.equal(buildFeature('alfa.geojson', 0, raw, fixes, '2026-01-01').feature, null)
+  assert.ok(buildFeature('beta.geojson', 0, raw, fixes, '2026-01-01').feature)
 })

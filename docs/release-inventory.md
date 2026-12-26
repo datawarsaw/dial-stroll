@@ -5,6 +5,7 @@ What this package contains, where it comes from and why it may be passed on. Che
 | Item | Source | Basis | Decision |
 | --- | --- | --- | --- |
 | Application code, tests, scripts | Written for this edition. No file is copied from the earlier private application. | Owner's own work | Include under Apache-2.0 |
+| `houses.geojson` | All the Places, run of 12 December 2026, processed by the same script | As for `watches.geojson` | Include, without contact details, never counted |
 | `watches.geojson` | All the Places, run of 19 December 2026, processed by `scripts/build-watch-data.ts` | CC0 waiver stated on alltheplaces.xyz. The project gathers facts from brand websites, whose own terms were not reviewed | Include, without contact details. See [data.md](data.md) |
 | `demo-*.geojson` | `scripts/generate-demo.ts`, seeded random generator, invented brands | Owner's own work | Include |
 | City names and rounded coordinates in the generator | General geographic knowledge | Facts | Include |

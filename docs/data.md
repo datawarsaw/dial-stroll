@@ -16,6 +16,15 @@
 - Shops open, move and close. Check with the brand before you travel.
 - A few near-identical entries may be the same shop.
 
+## Houses that also make watches
+
+`public/data/houses.geojson` holds shops of luxury houses whose main trade is something else: Hermès, Tiffany and Montblanc. The app loads it only when the reader ticks "Also make watches", draws it as pale squares and never counts it: not in a street, the ring, a gap or a total. Same source and rules as above, run of 12 December 2026.
+
+- The data does not say whether a shop sells watches.
+- Partner companies placed at their office, service desks, a café and a few wrong positions are left out. Montblanc gives no addresses, so its positions could only be checked by country.
+- Chanel and Louis Vuitton are left out because their lists are far from complete. The reasons are in `scripts/watch-data-fixes.json`.
+- To rebuild it, run `npm run build:data -- <folder> 2026-12-12 houses`.
+
 Not affiliated with, endorsed by or sponsored by any brand named here. Names are used only to say whose shop it is. No logos are used.
 
 **To rebuild it,** put the `.geojson` files in a folder and run `npm run build:data -- <folder> 2026-12-19`.
