@@ -5,6 +5,8 @@ Code: Apache License 2.0, see LICENSE.
 
 Data in public/data:
 - watches.geojson: processed from All the Places (https://www.alltheplaces.xyz/), CC0 1.0. The processing adds no rights: CC0 1.0.
+- houses.geojson: the same source and terms.
+- reported.geojson: Overture Maps Foundation, https://overturemaps.org/, Places release of 16 December 2026, selected and shortened. CDLA-Permissive-2.0, see CDLA-Permissive-2.0.txt beside it.
 - demo-*.geojson: invented, CC0 1.0.
 - land.geojson, borders.geojson: Natural Earth, public domain.
 

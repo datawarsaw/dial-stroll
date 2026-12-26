@@ -23,6 +23,8 @@ interface Props {
   openData: boolean
   /** Uncounted shops beside the open street, when the reader asked for them. */
   also: Place[]
+  /** Shops of brands without an open list, named but not checked. */
+  reported: Place[]
   onToggle: (brand: string) => void
   onClear: () => void
   onOpen: (area: City | null) => void
@@ -31,7 +33,7 @@ interface Props {
   onStreetMap?: () => void
 }
 
-export function ExploreView({ shown, brands, plan, selected, focus, unit, areas, open, last, openData, also, onToggle, onClear, onOpen, onPlace, onStreetMap }: Props) {
+export function ExploreView({ shown, brands, plan, selected, focus, unit, areas, open, last, openData, also, reported, onToggle, onClear, onOpen, onPlace, onStreetMap }: Props) {
   const [all, setAll] = useState(false)
   const max = Math.max(1, brands[0]?.total ?? 0)
   const ranked = [...areas].sort((a, b) =>
@@ -62,7 +64,7 @@ export function ExploreView({ shown, brands, plan, selected, focus, unit, areas,
                 <span><strong>{area.label}</strong><small>{whereabouts(area)}</small></span>
                 <small className="sums">{count(area.counts.size, 'brand')}<br />{count(area.places.length, 'place')}</small>
               </button>
-              {open === area.key && <Inside area={area} unit={unit} plan={plan} focus={focus} openData={openData} also={also} onPlace={onPlace} onStreetMap={onStreetMap} />}
+              {open === area.key && <Inside area={area} unit={unit} plan={plan} focus={focus} openData={openData} also={also} reported={reported} onPlace={onPlace} onStreetMap={onStreetMap} />}
             </li>
           ))}
         </ul>
@@ -92,8 +94,8 @@ export function ExploreView({ shown, brands, plan, selected, focus, unit, areas,
   )
 }
 
-function Inside({ area, unit, plan, focus, openData, also, onPlace, onStreetMap }: { area: City; unit: Unit; plan: DialPlan; focus: string; openData: boolean; also: Place[]; onPlace: (p: Place) => void; onStreetMap?: () => void }) {
-  if (unit === 'streets') return <div className="why"><StreetStops street={area} plan={plan} focus={focus} openData={openData} also={also} onPlace={onPlace} onStreetMap={onStreetMap} /></div>
+function Inside({ area, unit, plan, focus, openData, also, reported, onPlace, onStreetMap }: { area: City; unit: Unit; plan: DialPlan; focus: string; openData: boolean; also: Place[]; reported: Place[]; onPlace: (p: Place) => void; onStreetMap?: () => void }) {
+  if (unit === 'streets') return <div className="why"><StreetStops street={area} plan={plan} focus={focus} openData={openData} also={also} reported={reported} onPlace={onPlace} onStreetMap={onStreetMap} /></div>
   const places = [...area.places].sort((a, b) => a.brand.localeCompare(b.brand) || a.name.localeCompare(b.name))
   return (
     <div className="why">

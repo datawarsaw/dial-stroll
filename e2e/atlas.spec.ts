@@ -377,3 +377,20 @@ test('houses that also make watches appear on request and are never counted', as
   await line.getByRole('button').first().click()
   await expect(page.getByTestId('sheet')).toContainText('It is not counted')
 })
+
+test('an open street names reported shops as not checked and does not count them', async ({ page }) => {
+  const asked: string[] = []
+  page.on('request', (r) => asked.push(r.url()))
+  await page.goto('/')
+  await page.reload()
+  await settle(page)
+  expect(asked.some((url) => url.includes('reported.geojson'))).toBe(false)
+  await page.locator('ul.rows > li > button').filter({ hasText: 'Ginza' }).click()
+  const line = page.locator('main p').filter({ hasText: 'Reported here, not checked' })
+  await expect(line).toBeVisible()
+  expect(await line.getByRole('button').count()).toBeGreaterThan(3)
+  await expect(page.locator('main')).toContainText('All 4 brands in this data are here.')
+  await expect(page.locator('.stops > li')).toHaveCount(8)
+  await line.getByRole('button').first().click()
+  await expect(page.getByTestId('sheet')).toContainText('Nobody has checked it')
+})

@@ -25,6 +25,15 @@
 - Chanel and Louis Vuitton are left out because their lists are far from complete. The reasons are in `scripts/watch-data-fixes.json`.
 - To rebuild it, run `npm run build:data -- <folder> 2026-12-12 houses`.
 
+## Reported, not checked
+
+`public/data/reported.geojson` names shops of brands that have no open store list, such as Rolex, Patek Philippe and Vacheron Constantin. It holds 153 shops, all within 150 m of a shop on one of our streets. The source is [Overture Maps Places](https://docs.overturemaps.org/guides/places/), release 2026-12-16.0, under CDLA-Permissive-2.0. The licence text is beside the file.
+
+- An open street shows them as "Reported here, not checked". They are in no count, ring, gap or total, and not in the walk.
+- The source misses many shops, most of all in East Asia. A brand that is not named here may well have a shop.
+- Kept: watch and jewellery shops whose name starts with the brand or says "boutique", with a confidence of at least 0.77. Left out: closed shops, service desks and second-hand dealers, and records under other licences.
+- To rebuild it, export the places whose name holds one of the brands to a CSV with the columns `id, name, category_primary, confidence, operating_status, address_freeform, lon, lat, licenses` (values of `licenses` joined with `|`), then run `npm run build:reported -- <file> 2026-12-16`.
+
 Not affiliated with, endorsed by or sponsored by any brand named here. Names are used only to say whose shop it is. No logos are used.
 
 **To rebuild it,** put the `.geojson` files in a folder and run `npm run build:data -- <folder> 2026-12-19`.

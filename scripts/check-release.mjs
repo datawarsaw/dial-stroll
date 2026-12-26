@@ -32,7 +32,7 @@ const SECRET = /(api[_-]?key|secret|password)\s*[:=]\s*['"][^'"]{8,}|gh[pousr]_[
 const HOSTS = new Set(['tiles.openfreemap.org', 'www.alltheplaces.xyz', 'example.com', '127.0.0.1',
   'www.w3.org', 'www.topografix.com', 'github.com', 'maplibre.invalid', 'maplibre.org', 'react.dev', 'wiki.openstreetmap.org'])
 /** The open watch data and what describes it. Only these may name real brands and link to their sites. */
-const OPEN_DATA = /^((public|dist)\/data\/(watches|houses)\.geojson|scripts\/watch-data-fixes\.json|docs\/data\.md)$/
+const OPEN_DATA = /^((public|dist)\/data\/(watches|houses|reported)\.geojson|src\/core\/reported(\.test)?\.ts|scripts\/watch-data-fixes\.json|docs\/data\.md)$/
 const CONTACT = /[\w.+-]+@[\w-]+\.[a-z]{2,}|"(phone|email|opening_hours)"/i
 const TEXT = /\.(ts|tsx|js|mjs|json|geojson|css|html|md|svg|yml|txt)$/
 /** Extensionless files such as _headers, LICENSE and NOTICE are text too. */
