@@ -4,13 +4,14 @@
  * Positions never move. Only the brand names are dealt out again, many times, and the real street is
  * compared with those deals. What counts as chance is a choice, so there are three versions of it.
  */
+import { buildCities } from './cities.ts'
 import { distanceKm, isApproximate } from './geo.ts'
 import type { Place } from './types.ts'
 
 /**
  * `free`: names are dealt out within each country.
- * `apart`: the same, but no more shops stand beside their own brand than in reality.
- * `city`: as `apart`, dealt out within each city.
+ * `apart`: the same, but with no more pairs of neighbours of one brand than in reality.
+ * `city`: as `apart`, dealt out within each city. Places next to each other are in one city, whatever their files call it.
  */
 export const CHANCES = ['free', 'apart', 'city'] as const
 export type Chance = (typeof CHANCES)[number]
@@ -59,12 +60,30 @@ export function neighbours(places: readonly Place[], radiusKm: number): number[]
   })
 }
 
+/** The places each one may swap with. */
+function swapGroups(places: readonly Place[], near: readonly number[][], chance: Chance): number[][] {
+  const key = new Map<Place, string>()
+  if (chance === 'city') for (const city of buildCities(places)) for (const p of city.places) key.set(p, `${p.country}|${city.key}`)
+  else for (const p of places) key.set(p, p.country)
+  // Brands call one place Toronto and North York, or Bluewater and Greenhithe. A shared doorstep settles it.
+  const parent = new Map<string, string>()
+  const top = (k: string): string => { const up = parent.get(k); return up === undefined ? k : top(up) }
+  if (chance === 'city') near.forEach((others, i) => {
+    for (const j of others) {
+      const [a, b] = [top(key.get(places[i])!), top(key.get(places[j])!)]
+      if (a !== b && places[i].country === places[j].country) parent.set(a, b)
+    }
+  })
+  const groups = new Map<string, number[]>()
+  const own = places.map((p) => top(key.get(p)!))
+  own.forEach((k, i) => { const group = groups.get(k); if (group) group.push(i); else groups.set(k, [i]) })
+  return own.map((k) => groups.get(k)!)
+}
+
 /** Deals out the names again and again. Each call of `next` returns the brand index of every place. */
 export function dealer(places: readonly Place[], near: readonly number[][], brands: readonly string[], chance: Chance, random: () => number) {
   const label = Int32Array.from(places, (p) => brands.indexOf(p.brand))
-  const groups = new Map<string, number[]>()
-  places.forEach((p, i) => { const key = chance === 'city' ? `${p.country}|${p.city}` : p.country; groups.set(key, [...(groups.get(key) ?? []), i]) })
-  const group = places.map((p) => groups.get(chance === 'city' ? `${p.country}|${p.city}` : p.country)!)
+  const group = swapGroups(places, near, chance)
   const own = (i: number) => near[i].reduce((n, j) => n + Number(label[j] === label[i]), 0)
   const limit = places.reduce((n, _, i) => n + own(i), 0) / 2
   let beside = limit

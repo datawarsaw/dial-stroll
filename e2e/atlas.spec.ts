@@ -418,7 +418,7 @@ test('case study: the stricter rule leaves fewer findings, and the keyboard can 
   await expect(page.getByTestId('test-free').getByRole('listitem')).toHaveCount(6, { timeout: 30_000 })
   const findings = (id: string) => page.getByTestId(id).locator('.pairs .more, .pairs .less').filter({ hasText: 'often' }).count()
   const naive = await findings('test-free')
-  await page.getByLabel('And brands keep apart from themselves').check()
+  await page.getByLabel('The same, but brands avoid themselves').check()
   await expect(page.getByTestId('test-apart').getByRole('listitem')).toHaveCount(6, { timeout: 30_000 })
   expect(await findings('test-apart')).toBeLessThan(naive)
   const third = page.getByTestId('test-apart').getByRole('listitem').nth(2).getByRole('button')

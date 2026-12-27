@@ -22,6 +22,8 @@
 .bench input { accent-color: var(--ink); inline-size: 1.15rem; block-size: 1.15rem; margin: .12rem 0 0; flex: none; }
 .bench label strong { font-weight: 600; display: block; }
 .bench .radii { display: flex; flex-wrap: wrap; gap: 0 1.5rem; }
+.bench .radii label { align-items: center; min-block-size: 2.75rem; }
+.bench .radii input { margin: 0; }
 .bench .radii legend { float: left; inline-size: 100%; }
 .test { background: #fff; padding: 1.25rem; display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr); min-block-size: 44rem; align-content: start; }
 .test .outcome { min-block-size: 3.2rem; }
@@ -32,20 +34,26 @@
 .pairs [aria-pressed=true] { box-shadow: inset 3px 0 var(--ink); background: var(--wash); }
 .track { position: relative; block-size: 1.5rem; background: linear-gradient(var(--line), var(--line)) center / 100% 1px no-repeat; }
 .track i { position: absolute; }
-.band { inset-block: .4rem; background: #a9b9e2; border-radius: 2px; }
-.mean { inset-block: .4rem; inline-size: 2px; margin-inline-start: -1px; background: #fff; }
+.band { inset-block: .4rem; background: #b7c5ea; border-radius: 2px; }
+.mean { inset-block: .4rem; inline-size: 2px; margin-inline-start: -1px; background: var(--ink); }
 .dot { inset-block-start: .3125rem; inline-size: .875rem; block-size: .875rem; margin-inline-start: -.4375rem; border-radius: 50%; background: var(--ink); box-shadow: 0 0 0 2px #fff; }
-.dot.more, .dot.less { background: var(--focus); }
+.dot.more { background: var(--focus); }
+.dot.less { background: #fff; border: 4px solid var(--focus); }
+.keys { display: flex; flex-wrap: wrap; gap: .35rem 1.1rem; }
+.keys li { display: inline-flex; align-items: center; gap: .4rem; white-space: nowrap; }
+.key-band { inline-size: 1.4rem; block-size: .7rem; background: #b7c5ea; border-radius: 2px; }
+.key-mean { inline-size: 2px; block-size: .8rem; background: var(--ink); }
+.key-dot { inline-size: .75rem; block-size: .75rem; border-radius: 50%; background: var(--ink); }
+.key-dot.more { background: var(--focus); }
+.key-dot.less { background: #fff; border: 3px solid var(--focus); }
 .read small { display: block; }
 .read .more, .read .less { color: var(--focus); font-weight: 650; }
-.keys { display: flex; flex-wrap: wrap; align-items: center; gap: .2rem .45rem; }
-.key-band { inline-size: 1.4rem; block-size: .6rem; background: #a9b9e2; border-radius: 2px; }
 
-.key-dot { inline-size: .75rem; block-size: .75rem; border-radius: 50%; background: var(--ink); margin-inline-start: .8rem; }
 .deals { margin: 0; }
 .deals figcaption { font-size: .9375rem; min-block-size: 2.7rem; }
+.deals figcaption small { display: block; }
 .deals svg { display: block; inline-size: 100%; }
-.deals rect { fill: #a9b9e2; }
+.deals rect { fill: #b7c5ea; }
 .deals text { font-size: 14px; fill: var(--soft); }
 .deals .base { stroke: #8391b3; }
 .deals line.real { stroke: var(--ink); stroke-width: 2.5; }
@@ -54,6 +62,8 @@
 @media (max-width: 600px) {
   .study main { padding-block-start: 2.25rem; }
   .bench { margin-inline: -1.25rem; padding: 1.25rem; }
+  .bench .radii { justify-content: space-between; gap: 0; }
+  .bench .radii label { gap: .4rem; }
   .test { margin-inline: -.75rem; padding: 1rem .75rem; min-block-size: 46rem; }
   .pairs button { grid-template-columns: 6rem minmax(0, 1fr); gap: .3rem .75rem; }
   .read { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 .35rem; }
@@ -61,4 +71,3 @@
   .deals text { font-size: 20px; }
   .deals text.real { font-size: 22px; }
 }
-.key-dot.found { background: var(--focus); }

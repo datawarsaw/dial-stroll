@@ -28,7 +28,7 @@ test('the count takes shops of either brand once, however many neighbours they h
   assert.deepEqual(countPairs([0, 1, 1, 2], neighbours(places, 0.15), 3, pairsOf(['A', 'B', 'C'])), [3, 0, 0])
 })
 test('a deal keeps the number of shops of each brand in every country, and in every city when asked', () => {
-  const places = [...doors([['A', 'B'], ['A', 'C'], ['B', 'C']], { city: 'Q' }), ...doors([['A', 'A'], ['B', 'A']], { city: 'R' }), ...doors([['C', 'C']], { country: 'Y' })]
+  const places = [...doors([['A', 'B'], ['A', 'C'], ['B', 'C']], { city: 'Q' }), ...doors([['A', 'A'], ['B', 'A']], { city: 'R' }).map((p): Place => ({ ...p, at: [p.at[0] + 3, 0] })), ...doors([['C', 'C']], { country: 'Y' })]
   const brands = ['A', 'B', 'C']
   const near = neighbours(places, 0.15)
   const tally = (label: ArrayLike<number>, key: (p: Place) => string) => places.map((p, i) => `${key(p)}${brands[label[i]]}`).sort().join()
@@ -76,4 +76,12 @@ test('a point that stands for a city is left out', () => {
 test('Holm: the smallest is multiplied the most, and the order is kept', () => {
   assert.deepEqual(holm([0.01, 0.04, 0.03]).map((p) => Math.round(p * 100) / 100), [0.03, 0.06, 0.06])
   assert.deepEqual(holm([0.9, 0.8]), [1, 1])
+})
+test('shops next to each other share a city, however it is written, and other cities stay apart', () => {
+  const two = (a: string, b: string, lng: number) => [at('A', lng, 0, { city: a }), at('B', lng + STEP, 0, { city: b })]
+  const places = [...two('S\u00e3o Paulo', 'Sao Paulo', 0), ...two('Toronto', 'North York', 5), at('B', 9, 0, { city: 'Alone' })]
+  const deal = dealer(places, neighbours(places, 0.15), ['A', 'B'], 'city', seeded(2))
+  const seen = [new Set<number>(), new Set<number>(), new Set<number>()]
+  for (let i = 0; i < 60; i += 1) { const label = deal.next(); seen[0].add(label[0]); seen[1].add(label[2]); seen[2].add(label[4]) }
+  assert.deepEqual(seen.map((s) => s.size), [2, 2, 1])
 })
