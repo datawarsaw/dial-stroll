@@ -103,7 +103,8 @@ export function Study() {
             <li>Not why. A landlord’s plan, a shared owner or a dealer who sells both brands would all look the same here.</li>
             <li>Only {brands.length} brands: {list(brands)}. The missing ones may be the reason two others meet.</li>
             <li>One moment in time, and addresses the brands publish themselves. Dealers and own boutiques are counted alike.</li>
-            <li>With {free.pairs.length} pairs, one can stand out by luck. A pair is called a finding only if it still passes at 5% after Holm’s correction for all {free.pairs.length}. The reader who also tries four distances is testing more than that.</li>
+            <li>With {free.pairs.length} pairs, one can stand out by luck. A pair is called a finding only if it still passes at 5% after Holm’s correction for all {free.pairs.length}.</li>
+            <li>The distance is a choice. A finding that fades at 50 or 300 metres is a weak one, so try them above.</li>
           </ul>
         </> : !failure && <p className="note">The first results are on their way.</p>}
 
