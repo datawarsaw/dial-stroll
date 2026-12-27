@@ -1,21 +1,26 @@
 /** Draws map symbols on demand. The id of a symbol is its full description. */
 import { slotAngles } from '../core/dial.ts'
+import { LOOK } from '../theme.ts'
 
-export const INK = '#16244d'
-export const STEEL = '#2743b5'
-export const FOCUS = '#d3281c'
-export const MUTED = '#5a6787'
-const FAINT = '#c3ccdf'
+export const INK = LOOK.ink
+export const STEEL = LOOK.steel
+export const FOCUS = LOOK.focus
+export const MUTED = LOOK.soft
+const FAINT = LOOK.faint
 const FONT = '"Archivo Variable", Arial, sans-serif'
 export const PIXEL_RATIO = 2
 
-/** `dial|size|focusSlot|centre text|1,0,1,…` */
+/** `dial|size|focusSlot|centre text|3,0,1,…`: how much of the ring's crowd each brand is, from 0 (absent) to LEVELS. */
+export const LEVELS = 6
+/** Presence alone, for rings that say who is here and not how many. */
+const PRESENT = 3
 export const dialId = (present: readonly number[], focusSlot: number, text: string): string =>
-  `dial|${present.length}|${focusSlot}|${text}|${present.join(',')}`
+  `dial|${present.length}|${focusSlot}|${text}|${present.map((n) => n * PRESENT).join(',')}`
 export const pinId = (letters: string, focus: boolean, approximate: boolean): string =>
   `pin|${letters}|${focus ? 1 : 0}|${approximate ? 1 : 0}`
 
-export const alsoId = (letters: string): string => `also|${letters}`
+/** Dashed when nobody has checked the shop. */
+export const alsoId = (letters: string, unchecked = false): string => `also|${letters}|${unchecked ? 1 : 0}`
 /** From further out the squares would cover the atlas, so they are dots. */
 export const ALSO_ZOOM = 12
 
@@ -23,7 +28,7 @@ export function drawIcon(id: string): ImageData | null {
   const [kind, ...parts] = id.split('|')
   if (kind === 'dial') return drawDial(parts)
   if (kind === 'pin') return drawPin(parts[0], parts[1] === '1', parts[2] === '1')
-  if (kind === 'also') return drawAlso(parts[0])
+  if (kind === 'also') return drawAlso(parts[0], parts[1] === '1')
   if (kind === 'own') return drawOwn()
   if (kind === 'change') return drawChange(parts[0])
   return null
@@ -42,10 +47,11 @@ function canvas(size: number): CanvasRenderingContext2D {
 
 const finish = (c: CanvasRenderingContext2D): ImageData => c.getImageData(0, 0, c.canvas.width, c.canvas.height)
 
+/** A brand's arc grows inwards from the rim with its share, so a glance tells who leads and who is missing. */
 function drawDial([, focusSlot, text, slots]: string[]): ImageData {
-  const present = slots.split(',').map(Number)
+  const levels = slots.split(',').map(Number)
   const count = Number(text)
-  const size = Number.isFinite(count) ? Math.min(62, 38 + Math.sqrt(count) * 1.5) : 46
+  const size = Number.isFinite(count) ? Math.min(96, 30 + Math.sqrt(count) * 3.7) : 46
   const c = canvas(size)
   const mid = size / 2
   c.beginPath()
@@ -53,19 +59,24 @@ function drawDial([, focusSlot, text, slots]: string[]): ImageData {
   c.fillStyle = '#fff'
   c.fill()
   c.lineWidth = 0.75
-  c.strokeStyle = 'rgba(22,36,77,.35)'
+  c.globalAlpha = 0.4
+  c.strokeStyle = INK
   c.stroke()
-  const radius = mid - 5.5
-  present.forEach((here, slot) => {
-    const [start, end] = slotAngles(slot, present.length)
+  c.globalAlpha = 1
+  const rim = mid - 3
+  // The number keeps its room in the middle whatever the shares are.
+  const room = Math.max(4, rim - (text.length * 4 + 5.5))
+  levels.forEach((level, slot) => {
+    const [start, end] = slotAngles(slot, levels.length)
+    const thick = level ? 2.5 + (room - 2.5) * (level / LEVELS) : 1.25
     c.beginPath()
-    c.arc(mid, mid, radius, start, end)
-    c.lineWidth = here ? 6 : 1.5
-    c.strokeStyle = slot === Number(focusSlot) ? FOCUS : here ? STEEL : FAINT
+    c.arc(mid, mid, rim - thick / 2, start, end)
+    c.lineWidth = thick
+    c.strokeStyle = !level ? FAINT : slot === Number(focusSlot) ? FOCUS : STEEL
     c.stroke()
   })
   c.fillStyle = INK
-  c.font = `650 ${text.length > 3 ? 10 : 12.5}px ${FONT}`
+  c.font = `700 ${Math.min(19, 11 + size / 18)}px ${FONT}`
   c.fillText(text, mid, mid + 0.5)
   return finish(c)
 }
@@ -90,7 +101,7 @@ function drawPin(letters: string, focus: boolean, approximate: boolean): ImageDa
 }
 
 /** A luxury house that also makes watches. Square and pale, because it is never counted. */
-function drawAlso(letters: string): ImageData {
+function drawAlso(letters: string, unchecked: boolean): ImageData {
   const size = 22
   const c = canvas(size)
   c.beginPath()
@@ -98,6 +109,7 @@ function drawAlso(letters: string): ImageData {
   c.fillStyle = '#fff'
   c.fill()
   c.lineWidth = 1.5
+  if (unchecked) c.setLineDash([2.6, 2])
   c.strokeStyle = MUTED
   c.stroke()
   c.fillStyle = MUTED

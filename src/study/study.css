@@ -2,7 +2,8 @@
 .study { block-size: auto; }
 .study #root { block-size: auto; }
 .study .top a { color: #fff; }
-.study .home { margin-inline-end: auto; text-decoration: none; }
+.study .home { display: flex; align-items: center; gap: .6rem; margin-inline-end: auto; text-decoration: none; }
+.study .mark { margin: 0; }
 .study .logo { font-size: 1.375rem; font-stretch: 125%; font-weight: 800; letter-spacing: -.01em; }
 .study .logo span { font-weight: 350; }
 .study main { max-inline-size: 44rem; margin-inline: auto; padding: 3.5rem 1.25rem 5rem; font-size: 1.0625rem; line-height: 1.6; }
@@ -34,14 +35,14 @@
 .pairs [aria-pressed=true] { box-shadow: inset 3px 0 var(--ink); background: var(--wash); }
 .track { position: relative; block-size: 1.5rem; background: linear-gradient(var(--line), var(--line)) center / 100% 1px no-repeat; }
 .track i { position: absolute; }
-.band { inset-block: .4rem; background: #b7c5ea; border-radius: 2px; }
+.band { inset-block: .4rem; background: var(--band); border-radius: 2px; }
 .mean { inset-block: .4rem; inline-size: 2px; margin-inline-start: -1px; background: var(--ink); }
 .dot { inset-block-start: .3125rem; inline-size: .875rem; block-size: .875rem; margin-inline-start: -.4375rem; border-radius: 50%; background: var(--ink); box-shadow: 0 0 0 2px #fff; }
 .dot.more { background: var(--focus); }
 .dot.less { background: #fff; border: 4px solid var(--focus); }
 .keys { display: flex; flex-wrap: wrap; gap: .35rem 1.1rem; }
 .keys li { display: inline-flex; align-items: center; gap: .4rem; white-space: nowrap; }
-.key-band { inline-size: 1.4rem; block-size: .7rem; background: #b7c5ea; border-radius: 2px; }
+.key-band { inline-size: 1.4rem; block-size: .7rem; background: var(--band); border-radius: 2px; }
 .key-mean { inline-size: 2px; block-size: .8rem; background: var(--ink); }
 .key-dot { inline-size: .75rem; block-size: .75rem; border-radius: 50%; background: var(--ink); }
 .key-dot.more { background: var(--focus); }
@@ -53,7 +54,7 @@
 .deals figcaption { font-size: .9375rem; min-block-size: 2.7rem; }
 .deals figcaption small { display: block; }
 .deals svg { display: block; inline-size: 100%; }
-.deals rect { fill: #b7c5ea; }
+.deals rect { fill: var(--band); }
 .deals text { font-size: 14px; fill: var(--soft); }
 .deals .base { stroke: #8391b3; }
 .deals line.real { stroke: var(--ink); stroke-width: 2.5; }

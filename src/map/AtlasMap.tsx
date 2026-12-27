@@ -1,11 +1,12 @@
 import { useEffect, useRef } from 'react'
-import { AttributionControl, GPUInitializationError, Map as MapLibre, NavigationControl, setWorkerUrl, type GeoJSONSource, type StyleSpecification } from 'maplibre-gl'
+import { AttributionControl, GPUInitializationError, Map as MapLibre, NavigationControl, setWorkerUrl, type GeoJSONSource } from 'maplibre-gl'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import type { Feature, FeatureCollection, LineString, Point, Polygon } from 'geojson'
 import { monogram } from '../core/dial.ts'
 import type { LngLat, Place } from '../core/types.ts'
-import { plainStyle, streetStyle, type Basemap } from './basemap.ts'
-import { ALSO_ZOOM, alsoId, drawIcon, MUTED, PIXEL_RATIO, pinId } from './icons.ts'
+import { LOOK } from '../theme.ts'
+import { streetLayers, STREETS_FROM, TILES, worldStyle } from './basemap.ts'
+import { ALSO_ZOOM, alsoId, drawIcon, LEVELS, MUTED, PIXEL_RATIO, pinId } from './icons.ts'
 
 setWorkerUrl(workerUrl)
 
@@ -23,8 +24,9 @@ export interface AtlasMapProps {
   focus: string
   marks: Mark[]
   areas: Feature<Polygon | LineString>[]
-  labels: Array<{ label: string; at: LngLat; rank: number }>
-  basemap: Basemap
+  labels: Array<{ label: string; at: LngLat; rank: number; street: boolean }>
+  /** Columns on a tilted map, or rings on a flat one. */
+  relief: boolean
   /** A new object moves the camera once. */
   camera: Camera | null
   placing: boolean
@@ -32,7 +34,6 @@ export interface AtlasMapProps {
   onMark: (ref: string) => void
   onGround: (at: LngLat) => void
   onZoom: (zoom: number) => void
-  onBasemapError: (message: string) => void
   /** The browser has no WebGL2, so this map cannot start. */
   onUnsupported: () => void
 }
@@ -50,8 +51,8 @@ export function AtlasMap(props: AtlasMapProps) {
     let map: MapLibre
     try {
       map = new MapLibre({
-        container: container.current!, style: plainStyle(), center: [12, 30], zoom: container.current!.clientWidth > 700 ? 2.1 : 1.1,
-        attributionControl: false, maxZoom: 18, minZoom: 0.6, dragRotate: false, pitchWithRotate: false,
+        container: container.current!, style: worldStyle(), center: [12, 30], zoom: container.current!.clientWidth > 700 ? 2.1 : 1.1,
+        attributionControl: false, maxZoom: 18, minZoom: 0.6, dragRotate: false, pitchWithRotate: false, fadeDuration: REDUCED.matches ? 0 : 250,
       })
     } catch (error) {
       if (!(error instanceof GPUInitializationError)) throw error
@@ -68,13 +69,27 @@ export function AtlasMap(props: AtlasMapProps) {
       const image = drawIcon(id)
       if (image) map.addImage(id, image, { pixelRatio: PIXEL_RATIO })
     })
-    // `style.load` fires again after every basemap switch, which drops our layers.
     map.on('style.load', () => {
       map.setProjection({ type: 'globe' })
       map.setSky({ 'atmosphere-blend': 0 })
       addLayers(map, latest.current)
       pushData(map, latest.current)
+      tilt(map, latest.current.relief)
+      addStreets()
     })
+    // The streets are asked for on the first close look. Without them the map is plain and still works.
+    let asked = false
+    const addStreets = () => {
+      if (asked || map.getZoom() < STREETS_FROM - 0.5 || !map.getSource('land')) return
+      asked = true
+      fetch(TILES).then((r) => { if (!r.ok) throw new Error(); return r.json() }).then((tiles: { tiles: string[]; maxzoom: number; attribution: string }) => {
+        if (mapRef.current !== map) return
+        map.addSource('streets', { type: 'vector', tiles: tiles.tiles, maxzoom: tiles.maxzoom, attribution: tiles.attribution })
+        for (const layer of streetLayers()) map.addLayer(layer, map.getLayer('borders') && layer.type !== 'symbol' && layer.type !== 'fill-extrusion' ? 'borders' : 'area-fill')
+        tilt(map, latest.current.relief)
+      }).catch(() => { asked = false })
+    }
+    map.on('zoom', addStreets)
     map.on('moveend', () => latest.current.onZoom(map.getZoom()))
     let clicks = 0
     map.on('click', async (event) => {
@@ -87,11 +102,12 @@ export function AtlasMap(props: AtlasMapProps) {
       const hit = map.queryRenderedFeatures(event.point, { layers })[0]
       if (!hit) return
       if (hit.layer.id === 'marks' || hit.layer.id === 'fixed') { now.onMark(String(hit.properties.ref)); return }
-      if (hit.layer.id === 'pins' || hit.layer.id === 'also') {
+      if (hit.layer.id.startsWith('pins') || hit.layer.id === 'also') {
         const place = (hit.layer.id === 'also' ? now.also : now.places).find((p) => p.id === hit.properties.id)
         if (place) now.onPlaces([place])
         return
       }
+      if (hit.layer.id === 'columns') { map.easeTo({ center: event.lngLat, zoom: Math.min(16, map.getZoom() + 2), duration: REDUCED.matches ? 0 : 650 }); return }
       const source = map.getSource<GeoJSONSource>('places')!
       const cluster = Number(hit.properties.cluster_id)
       const at = (hit.geometry as Point).coordinates as LngLat
@@ -122,7 +138,7 @@ export function AtlasMap(props: AtlasMapProps) {
     return () => { map.remove(); mapRef.current = null }
   }, [])
 
-  const { places, also, marks, areas, labels, focus, slots, dialSize, camera, basemap } = props
+  const { places, also, marks, areas, labels, focus, slots, dialSize, camera, relief } = props
 
   useEffect(() => {
     const map = mapRef.current
@@ -138,18 +154,13 @@ export function AtlasMap(props: AtlasMapProps) {
     if (map?.getSource('places')) pushData(map, latest.current)
   }, [places, also, marks, areas, labels])
 
-  const shown = useRef<Basemap>('plain')
   useEffect(() => {
     const map = mapRef.current
-    if (!map || shown.current === basemap) return
-    const abort = new AbortController()
-    const apply = (style: StyleSpecification) => { shown.current = basemap; map.setStyle(style, { diff: false }) }
-    if (basemap === 'plain') apply(plainStyle())
-    else streetStyle(abort.signal).then(apply).catch((error: Error) => {
-      if (!abort.signal.aborted) latest.current.onBasemapError(error.message)
-    })
-    return () => abort.abort()
-  }, [basemap])
+    if (!map?.getSource('places')) return
+    tilt(map, relief)
+    // A whole globe is only tipped a little, or its far side takes over.
+    map.easeTo({ pitch: relief ? (map.getZoom() < 3.5 ? 28 : 52) : 0, duration: REDUCED.matches ? 0 : 900 })
+  }, [relief])
 
   useEffect(() => {
     const map = mapRef.current
@@ -157,16 +168,26 @@ export function AtlasMap(props: AtlasMapProps) {
     const duration = REDUCED.matches ? 0 : 900
     // The layout may have changed in the same step, and the fit needs the new size.
     map.resize()
-    if ('box' in camera) map.fitBounds(camera.box, { padding: map.getContainer().clientWidth < 700 ? { top: 45, bottom: 85, left: 50, right: 60 } : 60, maxZoom: camera.maxZoom ?? 13, duration })
+    if ('box' in camera) map.fitBounds(camera.box, { padding: map.getContainer().clientWidth < 700 ? { top: 45, bottom: 85, left: 50, right: 60 } : 60, maxZoom: camera.maxZoom ?? 13, pitch: map.getPitch(), duration })
     else map.flyTo({ center: camera.at, zoom: camera.zoom, offset: [0, camera.low ? map.getContainer().clientHeight * 0.26 : 0], duration })
   }, [camera])
 
   return <div ref={container} className={props.placing ? 'map placing' : 'map'} data-testid="map" />
 }
 
-const CLICKABLE = ['fixed', 'marks', 'pins', 'clusters', 'also']
-const OURS = [...CLICKABLE, 'also-far', 'labels', 'area-line', 'area-fill']
+const PIN_ZOOM = 7
+const CLICKABLE = ['fixed', 'marks', 'pins', 'pins-far', 'clusters', 'also', 'columns']
+const OURS = [...CLICKABLE, 'also-far', 'labels', 'labels-street', 'area-line', 'area-fill']
 const SOURCES = ['places', 'also', 'marks', 'areas', 'labels']
+
+/** Flat buildings under the rings, standing ones between the columns. */
+function tilt(map: MapLibre, relief: boolean): void {
+  if (map.getLayer('s-tower')) map.setLayoutProperty('s-tower', 'visibility', relief ? 'visible' : 'none')
+}
+
+/** Column height in metres that looks the same at every zoom: about 150 pixels for the tallest. */
+const TALL = 150 * 78271
+const columnHeight = ['interpolate', ['exponential', 0.5], ['zoom'], 0, ['*', ['get', 'level'], TALL], 20, ['*', ['get', 'level'], TALL / 2 ** 20]] as never
 
 function removeLayers(map: MapLibre): void {
   for (const id of OURS) if (map.getLayer(id)) map.removeLayer(id)
@@ -181,32 +202,27 @@ function addLayers(map: MapLibre, { dialSize, slots, focus }: AtlasMapProps): vo
   map.addSource('labels', { type: 'geojson', data: empty })
   map.addSource('marks', { type: 'geojson', data: empty })
   map.addSource('places', {
-    type: 'geojson', data: empty, cluster: true, clusterRadius: 46, clusterMaxZoom: 18, maxzoom: 19,
-    clusterProperties: Object.fromEntries(positions.map((i) => [`s${i}`, ['max', ['case', ['==', ['get', 'slot'], i], 1, 0]]])),
+    type: 'geojson', data: empty, cluster: true, clusterRadius: 54, clusterMaxZoom: 18, maxzoom: 19,
+    clusterProperties: Object.fromEntries(positions.map((i) => [`s${i}`, ['+', ['case', ['==', ['get', 'slot'], i], 1, 0]]])),
+  })
+  map.addLayer({ id: 'area-fill', type: 'fill', source: 'areas', filter: ['==', ['get', 'kind'], 'radius'], paint: { 'fill-color': LOOK.steel, 'fill-opacity': 0.1 } })
+  map.addLayer({
+    id: 'area-line', type: 'line', source: 'areas', filter: ['!=', ['get', 'kind'], 'cell'], layout: { 'line-cap': 'round', 'line-join': 'round' },
+    // Dashes for the order of the stops. A solid line on a street map would look like a route.
+    paint: { 'line-color': ['match', ['get', 'kind'], 'walk', LOOK.ink, LOOK.steel], 'line-width': ['match', ['get', 'kind'], 'walk', 2.5, 2], 'line-dasharray': ['match', ['get', 'kind'], 'walk', ['literal', [0.1, 2.2]], ['literal', [1, 0]]] },
   })
   map.addLayer({
-    id: 'area-fill', type: 'fill', source: 'areas', filter: ['==', ['geometry-type'], 'Polygon'],
+    id: 'columns', type: 'fill-extrusion', source: 'areas', filter: ['==', ['get', 'kind'], 'cell'],
     paint: {
-      'fill-color': ['case', ['==', ['get', 'kind'], 'cell'],
-        ['interpolate', ['linear'], ['get', 'level'], 0, '#c6d1ee', 0.5, '#6f86d3', 1, '#1f369b'], '#2743b5'],
-      'fill-opacity': ['case', ['==', ['get', 'kind'], 'cell'], 0.82, 0.1],
+      'fill-extrusion-color': ['interpolate', ['linear'], ['get', 'level'], 0, LOOK.faint, 0.45, LOOK.steel, 1, LOOK.ink] as never,
+      'fill-extrusion-height': columnHeight, 'fill-extrusion-opacity': 0.92,
     },
   })
-  map.addLayer({
-    id: 'area-line', type: 'line', source: 'areas',
-    paint: { 'line-color': ['match', ['get', 'kind'], 'cell', '#fff', 'walk', '#16244d', '#2743b5'], 'line-width': ['match', ['get', 'kind'], 'cell', 0.6, 'walk', 3.5, 2] },
-  })
-  // City names come from the dataset. The street map brings its own, so only the plain one needs them.
-  if (map.getSource('land')) {
-    map.addLayer({
-      id: 'labels', type: 'symbol', source: 'labels', minzoom: 3,
-      layout: {
-        'text-field': ['get', 'label'], 'text-font': ['Archivo Variable', 'Arial'], 'text-size': 13,
-        'text-variable-anchor': ['bottom', 'top', 'left', 'right'], 'text-radial-offset': 2.2, 'symbol-sort-key': ['get', 'rank'], 'text-padding': 14,
-      },
-      paint: { 'text-color': '#33426b', 'text-halo-color': '#edf0f3', 'text-halo-width': 1.6 },
-    })
-  }
+  const label = { 'text-field': ['get', 'label'] as never, 'text-font': ['Archivo Variable', 'Arial'], 'text-variable-anchor': ['bottom', 'top', 'left', 'right'] as never, 'symbol-sort-key': ['get', 'rank'] as never }
+  const ink = { 'text-color': LOOK.place, 'text-halo-color': LOOK.land, 'text-halo-width': 1.8 }
+  map.addLayer({ id: 'labels', type: 'symbol', source: 'labels', minzoom: 3, maxzoom: 12, filter: ['!', ['get', 'street']], layout: { ...label, 'text-size': 13, 'text-radial-offset': 2.2, 'text-padding': 14 }, paint: ink })
+  // The streets of this atlas are named earlier and larger than any other.
+  map.addLayer({ id: 'labels-street', type: 'symbol', source: 'labels', minzoom: 11, maxzoom: 15.5, filter: ['get', 'street'], layout: { ...label, 'text-size': 14, 'text-radial-offset': 2.4, 'text-padding': 4 }, paint: { ...ink, 'text-color': LOOK.ink } })
   map.addLayer({
     id: 'also-far', type: 'circle', source: 'also', maxzoom: ALSO_ZOOM,
     paint: { 'circle-radius': 2.5, 'circle-color': MUTED, 'circle-stroke-color': '#fff', 'circle-stroke-width': 0.8 },
@@ -218,12 +234,22 @@ function addLayers(map: MapLibre, { dialSize, slots, focus }: AtlasMapProps): vo
     layout: {
       'icon-allow-overlap': true, 'icon-ignore-placement': false, 'symbol-sort-key': ['get', 'point_count'],
       'icon-image': ['concat', `dial|${dialSize}|${focusSlot}|`, ['to-string', ['get', 'point_count']], '|',
-        ...positions.flatMap((i) => [...(i ? [','] : []), ['to-string', ['get', `s${i}`]]])] as never,
+        ...positions.flatMap((i) => [...(i ? [','] : []), ['to-string', ['ceil', ['*', LEVELS, ['sqrt', ['/', ['get', `s${i}`], ['max', ...positions.map((k) => ['get', `s${k}`])]]]]]]])] as never,
+      'icon-size': ['interpolate', ['linear'], ['zoom'], 1, 0.8, 5, 1],
     },
   })
   map.addLayer({
-    id: 'pins', type: 'symbol', source: 'places', filter: ['!', ['has', 'point_count']],
-    layout: { 'icon-image': ['get', 'icon'], 'icon-allow-overlap': true },
+    id: 'pins', type: 'symbol', source: 'places', filter: ['!', ['has', 'point_count']], minzoom: PIN_ZOOM,
+    layout: {
+      'icon-image': ['get', 'icon'], 'icon-allow-overlap': true, 'icon-size': ['interpolate', ['linear'], ['zoom'], PIN_ZOOM, 0.6, 12, 0.95, 16, 1.2],
+      'text-field': ['step', ['zoom'], '', 15.5, ['get', 'brand']], 'text-font': ['Archivo Variable', 'Arial'], 'text-size': 13, 'text-optional': true, 'text-variable-anchor': ['left', 'right', 'top', 'bottom'], 'text-radial-offset': 1.4,
+    },
+    paint: { 'text-color': LOOK.ink, 'text-halo-color': LOOK.land, 'text-halo-width': 1.8 },
+  })
+  // Letters are unreadable from far away. A single shop is then a dot.
+  map.addLayer({
+    id: 'pins-far', type: 'circle', source: 'places', filter: ['!', ['has', 'point_count']], maxzoom: PIN_ZOOM,
+    paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 1, 2.6, PIN_ZOOM, 6], 'circle-color': ['case', ['get', 'focus'], LOOK.focus, LOOK.steel], 'circle-stroke-color': '#fff', 'circle-stroke-width': 1.2 },
   })
   // Ranked marks make room for better ones. Fixed marks are facts and are all drawn.
   const mark = { 'icon-image': ['get', 'icon'] as never, 'symbol-sort-key': ['get', 'rank'] as never, 'icon-padding': 0 }
@@ -235,10 +261,10 @@ function pushData(map: MapLibre, props: AtlasMapProps): void {
   const point = (at: LngLat, properties: Record<string, unknown>): Feature => ({ type: 'Feature', properties, geometry: { type: 'Point', coordinates: at } })
   const set = (id: string, features: Feature[]) => map.getSource<GeoJSONSource>(id)?.setData(collection(features))
   set('places', props.places.map((p) => point(p.at, {
-    id: p.id, slot: props.slots.get(p.brand) ?? 0, icon: pinId(monogram(p.brand), p.brand === props.focus, p.precision === 'city'),
+    id: p.id, brand: p.brand, focus: p.brand === props.focus, slot: props.slots.get(p.brand) ?? 0, icon: pinId(monogram(p.brand), p.brand === props.focus, p.precision === 'city'),
   })))
-  set('also', props.also.map((p) => point(p.at, { id: p.id, icon: alsoId(monogram(p.brand)) })))
+  set('also', props.also.map((p) => point(p.at, { id: p.id, icon: alsoId(monogram(p.brand), p.id.startsWith('overture:')) })))
   set('marks', props.marks.map((m) => point(m.at, { ref: m.ref, icon: m.icon, rank: m.rank, always: m.always ?? false })))
   set('areas', props.areas)
-  set('labels', props.labels.map((l) => point(l.at, { label: l.label, rank: l.rank })))
+  set('labels', props.labels.map((l) => point(l.at, { label: l.label, rank: l.rank, street: l.street })))
 }

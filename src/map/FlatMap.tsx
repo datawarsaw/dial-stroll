@@ -142,7 +142,7 @@ export function FlatMap(props: AtlasMapProps) {
     for (const place of also) {
       const at = spot(place.at)
       if (!at) continue
-      if (view.zoom >= ALSO_ZOOM) { put(alsoId(monogram(place.brand)), ...at, () => props.onPlaces([place])); continue }
+      if (view.zoom >= ALSO_ZOOM) { put(alsoId(monogram(place.brand), place.id.startsWith('overture:')), ...at, () => props.onPlaces([place])); continue }
       c.beginPath()
       c.arc(...at, 2.5, 0, 2 * Math.PI)
       c.fillStyle = MUTED

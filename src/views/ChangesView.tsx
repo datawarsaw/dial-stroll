@@ -12,21 +12,11 @@ interface Props {
   /** The brands and dates of the bundled comparison. A brand outside it has no earlier list. */
   span?: { brands: string[]; from: string; to: string }
   loading?: boolean
-  focus: string; onPlace: (place: Place) => void; onAdd: () => void; onExample?: () => void
+  focus: string; onPlace: (place: Place) => void
 }
 
-export function ChangesView({ report, span: bundled, loading, focus, onPlace, onAdd, onExample }: Props) {
-  if (loading) return <p className="note">Loading the earlier list</p>
-  if (!report) {
-    return (
-      <>
-        <p className="lead">Compare two dates</p>
-        <p className="note">Add an earlier snapshot of the same places to see which records were added, removed or moved. Places are matched by ID.</p>
-        <button className="button" onClick={onAdd}>Add an earlier snapshot</button>
-        {onExample && <p><button className="link" onClick={onExample}>See it with an invented example</button></p>}
-      </>
-    )
-  }
+export function ChangesView({ report, span: bundled, loading, focus, onPlace }: Props) {
+  if (loading || !report) return <p className="note">Loading the earlier list</p>
   const total = { opened: 0, closed: 0, moved: 0 }
   for (const { kind } of report.changes) total[kind] += 1
   const compared = !bundled || bundled.brands.includes(focus)

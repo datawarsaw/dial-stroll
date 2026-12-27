@@ -4,6 +4,7 @@ import { importTable, readTable, tableMapping } from '../core/importer.ts'
 import { isApproximate } from '../core/geo.ts'
 import type { Place } from '../core/types.ts'
 import { DEALS, useColocation } from '../ui/useColocation.ts'
+import { Mark } from '../ui/Logo.tsx'
 import { DealChart, PairChart } from './PairChart.tsx'
 import { list, pairName, summary, verdicts } from './words.ts'
 
@@ -64,7 +65,7 @@ export function Study() {
   const brands = [...new Set(exact.map((p) => p.brand))].sort()
   return (
     <>
-      <header className="top"><a className="home" href="./"><span className="logo">Dial <span>Stroll</span></span></a><a href="./">Open the atlas</a></header>
+      <header className="top"><a className="home" href="./"><Mark size={24} /><span className="logo">Dial <span>Stroll</span></span></a><a href="./">Open the atlas</a></header>
       <main>
         <h1>Next door by choice, or by chance?</h1>
         <p className="intro">Luxury watch shops crowd onto the same few streets. Some brands seem to turn up side by side again and again. This page tests whether they really do, and shows how easily the test can fool you.</p>
@@ -119,7 +120,7 @@ export function Study() {
         </> : !failure && <p className="note">The first results are on their way.</p>}
 
         <h2>Check it yourself</h2>
-        <p>Nothing here is a stored picture. Your browser has just loaded <a href="./data/watches.geojson">the shops</a> and run the tests, with a fixed random seed so that everyone gets the same figures. The locations come from All the Places, under CC0. To run it on your own shops, open the atlas, load a file with up to 10 brands and look under Overlap.</p>
+        <p>Nothing here is a stored picture. Your browser has just loaded <a href="./data/watches.geojson">the shops</a> and run the tests, with a fixed random seed so that everyone gets the same figures. The locations come from All the Places, under CC0.</p>
         <p><a className="button" href="./#view=overlap">See the pairs on the map</a></p>
       </main>
     </>

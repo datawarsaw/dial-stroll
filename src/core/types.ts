@@ -21,7 +21,5 @@ export interface Place {
 
 export interface Dataset {
   name: string
-  /** What the app ships: `open` is real open data, `example` is invented. Missing for a user's own file. */
-  bundled?: 'open' | 'example'
   places: Place[]
 }
