@@ -1,5 +1,9 @@
 {
   "partial": {"iwc": "The list covers mainland China only", "bvlgari": "The list holds six shops", "chanel": "No shops in France, the US, the UK or Switzerland, and a third are beauty or shoe counters", "louis_vuitton": "Many shops are missing and half of the positions are rounded to about 100 m"},
+  "renumbered": [
+    {"earlier": "omegawatches:7041", "id": "omegawatches:O1810231", "reason": "JR Nagoya Takashimaya: the same department store at the same address, under a new number."},
+    {"earlier": "tag_heuer:4473053843580482526", "id": "tag_heuer:4440267801839548653", "reason": "Chengdu SKP: the same mall, under a new number and with a new position."}
+  ],
   "brands": {"Tiffany & Company": "Tiffany"},
   "skip": [
     {"list": "montblanc", "name": "公司|\\b(ltd|limited|corporation|corp|llc|inc|gmbh|sdn bhd|s\\.?a|s\\.?p\\.?a|bvba|bv|sal|co)\\b", "reason": "Partner companies, placed at their office and not at a shop"},

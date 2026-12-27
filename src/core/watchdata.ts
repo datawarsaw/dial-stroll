@@ -16,6 +16,8 @@ export interface WatchFixes {
   /** Lists left out whole: an incomplete brand would look absent from streets where it has a shop. */
   partial: Record<string, string>
   exclude: Array<{ id: string; reason: string }>
+  /** Shops whose number changed between an earlier list and the current one. Only an earlier list needs them. */
+  renumbered?: Array<{ earlier: string; id: string; reason: string }>
   /** The name people use, where the list has the company's. */
   brands?: Record<string, string>
   /** Entries of one list that are not shops, told by their name. */

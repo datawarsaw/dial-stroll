@@ -6,6 +6,7 @@ What this package contains, where it comes from and why it may be passed on. Che
 | --- | --- | --- | --- |
 | Application code, tests, scripts | Written for this edition. No file is copied from the earlier private application. | Owner's own work | Include under Apache-2.0 |
 | `reported.geojson` | Overture Maps Places, release of 16 December 2026, filtered by `scripts/build-reported.ts` | CDLA-Permissive-2.0. The licence text ships beside it | Include, without contact details, never counted, marked as not checked |
+| `earlier.geojson` | All the Places, run of 3 January 2026, the two brands listed then, built by `scripts/build-watch-data.ts` | CC0 | Include, without contact details, read only by the view Changes |
 | `houses.geojson` | All the Places, run of 12 December 2026, processed by the same script | As for `watches.geojson` | Include, without contact details, never counted |
 | `watches.geojson` | All the Places, run of 19 December 2026, processed by `scripts/build-watch-data.ts` | CC0 waiver stated on alltheplaces.xyz. The project gathers facts from brand websites, whose own terms were not reviewed | Include, without contact details. See [data.md](data.md) |
 | `demo-*.geojson` | `scripts/generate-demo.ts`, seeded random generator, invented brands | Owner's own work | Include |

@@ -25,6 +25,14 @@
 - Chanel and Louis Vuitton are left out because their lists are far from complete. The reasons are in `scripts/watch-data-fixes.json`.
 - To rebuild it, run `npm run build:data -- <folder> 2026-12-12 houses`.
 
+## What changed in 2026
+
+`public/data/earlier.geojson` holds Omega and TAG Heuer as listed on 3 January 2026, from the same source. The view Changes compares it with the current file. Breitling and Cartier have no list from that date.
+
+- Shops are matched by number, then by brand and position within 150 m. Omega gave more than twenty shops a new number in early October, and none of them counts as a change. Two shops that also got a new position are matched by hand, see `renumbered` in `scripts/watch-data-fixes.json`.
+- "Removed" means removed from the brand's list. Four changes were compared with news and shop pages, and all four held: two TAG Heuer closures in England and two Omega openings. The others were not looked up one by one.
+- To rebuild it, run `node scripts/build-watch-data.ts <folder of that run> 2026-01-03 earlier`.
+
 ## Reported, not checked
 
 `public/data/reported.geojson` names shops of brands that have no open store list, such as Rolex, Patek Philippe and Vacheron Constantin. It holds 153 shops, all within 150 m of a shop on one of our streets. The source is [Overture Maps Places](https://docs.overturemaps.org/guides/places/), release 2026-12-16.0, under CDLA-Permissive-2.0. The licence text is beside the file.

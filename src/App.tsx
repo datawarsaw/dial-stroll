@@ -113,6 +113,12 @@ function Workspace({ current, earlier, renames, failure, onRename, onLoad, onBun
   const [alsoOn, setAlsoOn] = useState(false)
   // Brands without an open list, as another source reports them. Named beside an open street, never counted.
   const [reported, setReported] = useState<Place[]>(NONE)
+  // The bundled atlas has its own earlier date, for the brands whose list goes back that far.
+  const [january, setJanuary] = useState<Place[]>(NONE)
+  const wantsJanuary = current.bundled === 'open' && !earlier && view === 'changes'
+  useEffect(() => {
+    if (wantsJanuary && !january.length) loadBundled('earlier.geojson', '', 'open').then((d) => setJanuary(d.places)).catch((error: Error) => setNotice(error.message))
+  }, [wantsJanuary, january])
   const [zoom, setZoom] = useState(1.7)
   const [camera, setCamera] = useState<Camera | null>(() => {
     if (linked) return { box: bounds(linked.places.map((p) => p.at))!, maxZoom: 16.5 }
@@ -163,10 +169,14 @@ function Workspace({ current, earlier, renames, failure, onRename, onLoad, onBun
   const reports = useMemo(() => sites.map((s) => ({ ...s, report: reportSite(s.at, radius, focus, current.places, allCities) })), [sites, radius, focus, current, allCities])
   const past = useMemo(() => (earlier ? alignSpelling(earlier.places, current.places) : null), [earlier, current])
   const changes = useMemo(() => {
-    if (!past) return null
+    const before = past ?? (wantsJanuary && january.length ? january : null)
+    if (!before) return null
+    // A brand without an earlier list would look as if every shop had just opened.
+    const known = past ? null : new Set(before.map((p) => p.brand))
     const only = (places: Place[]) => (country ? places.filter((p) => p.country === country) : places)
-    return compareSnapshots(only(past), only(current.places))
-  }, [past, current, country])
+    return compareSnapshots(only(before), only(known ? current.places.filter((p) => known.has(p.brand)) : current.places))
+  }, [past, january, wantsJanuary, current, country])
+  const span = !past && january[0] ? { brands: [...new Set(january.map((p) => p.brand))].sort(), from: january[0].capturedAt, to: current.places[0]?.capturedAt ?? '' } : undefined
 
   const activePair = useMemo((): [string, string] | null => {
     if (pair && pair[0] !== pair[1]) return pair
@@ -374,7 +384,7 @@ function Workspace({ current, earlier, renames, failure, onRename, onLoad, onBun
             onActive={(id) => { setActiveSite(id); const s = sites.find((x) => x.id === id); if (s) setCamera({ at: s.at, zoom: Math.max(zoom, 11) }) }}
             onRemove={(id) => { setSites(sites.filter((s) => s.id !== id)); if (activeSite === id) setActiveSite(null) }} />
         )}
-        {view === 'changes' && <ChangesView report={changes} focus={focus} onPlace={showPlace} onAdd={() => setDataOpen(true)} onExample={current.bundled ? () => onBundled('example') : undefined} />}
+        {view === 'changes' && <ChangesView report={changes} span={span} loading={wantsJanuary && !january.length} focus={focus} onPlace={showPlace} onAdd={() => setDataOpen(true)} onExample={current.bundled ? () => onBundled('example') : undefined} />}
       </main>}
 
       <section className="stage" aria-label="Map">

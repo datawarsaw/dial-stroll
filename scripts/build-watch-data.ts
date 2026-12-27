@@ -1,10 +1,11 @@
 /**
  * Builds `public/data/watches.geojson` from store lists published by All the Places (CC0).
  *
- *   node scripts/build-watch-data.ts <folder with the .geojson files> <date of the run> [houses]
+ *   node scripts/build-watch-data.ts <folder with the .geojson files> <date of the run> [houses|earlier]
  *
  * With `houses` it writes `houses.geojson` instead: luxury houses that also make watches. The atlas
- * shows them on request and never counts them.
+ * shows them on request and never counts them. With `earlier` it writes `earlier.geojson`: the same brands
+ * at an earlier date, for the brands whose list goes back that far. The view Changes compares the two.
  *
  * It keeps only what the atlas shows: brand, shop name, address, position and link.
  * Phone numbers, e-mail addresses and opening hours are dropped. Nothing is added by hand
@@ -15,7 +16,7 @@ import { join } from 'node:path'
 import { buildFeature, type WatchFeature, type WatchFixes } from '../src/core/watchdata.ts'
 
 const [folder, date, set = 'watches'] = process.argv.slice(2)
-if (!folder || !['watches', 'houses'].includes(set) || !/^\d{4}-\d\d-\d\d$/.test(date ?? '')) throw new Error('Usage: node scripts/build-watch-data.ts <folder> <YYYY-MM-DD> [houses]')
+if (!folder || !['watches', 'houses', 'earlier'].includes(set) || !/^\d{4}-\d\d-\d\d$/.test(date ?? '')) throw new Error('Usage: node scripts/build-watch-data.ts <folder> <YYYY-MM-DD> [houses|earlier]')
 const fixes = JSON.parse(readFileSync(new URL('./watch-data-fixes.json', import.meta.url), 'utf8')) as WatchFixes
 
 const kept: object[] = []
@@ -35,6 +36,7 @@ for (const file of readdirSync(folder).filter((f) => f.endsWith('.geojson') && !
     const spot = `${built.brand}|${built.feature.geometry.coordinates}`
     if (set === 'houses' && spots.has(spot)) return
     spots.add(spot)
+    if (set === 'earlier') built.feature.properties.id = fixes.renumbered?.find((r) => r.earlier === built.id)?.id ?? built.id
     kept.push(built.feature)
     if (built.feature.properties.streetName) used.add(built.id)
     count.kept += 1
@@ -42,7 +44,8 @@ for (const file of readdirSync(folder).filter((f) => f.endsWith('.geojson') && !
 }
 const lists = new Set(readdirSync(folder).map((f) => f.replace('.geojson', '')))
 const stale = [...fixes.exclude, ...fixes.set, ...(fixes.streets ?? [])].filter((f) => lists.has(f.id.split(':')[0]) && !used.has(f.id))
-if (stale.length) console.warn('Fixes that match nothing:', stale)
+// An earlier list has its own mistakes, so not every fix has to apply.
+if (stale.length && set !== 'earlier') console.warn('Fixes that match nothing:', stale)
 const header = { type: 'FeatureCollection', source: 'All the Places, https://www.alltheplaces.xyz/', licence: 'CC0-1.0', capturedAt: date }
 writeFileSync(new URL(`../public/data/${set}.geojson`, import.meta.url),
   `${JSON.stringify(header).slice(0, -1)},"features":[\n${kept.map((f) => JSON.stringify(f)).join(',\n')}\n]}\n`)
