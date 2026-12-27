@@ -29,7 +29,7 @@ const PRIVATE = /[A-Z]:\\(AI|Users)\\|pages\.dev|maptiler|notion\.(so|com)|linea
 const SECRET = /(api[_-]?key|secret|password)\s*[:=]\s*['"][^'"]{8,}|gh[pousr]_[A-Za-z0-9]{20,}|-----BEGIN [A-Z ]*PRIVATE KEY/i
 // Hosts the app may name. The second line is only text inside libraries: namespaces, help links, examples.
 // Documentation may link anywhere.
-const HOSTS = new Set(['tiles.openfreemap.org', 'www.alltheplaces.xyz', 'example.com', '127.0.0.1',
+const HOSTS = new Set(['tiles.openfreemap.org', 'stroll.wds.quest', 'www.alltheplaces.xyz', 'example.com', '127.0.0.1',
   'www.w3.org', 'www.topografix.com', 'github.com', 'maplibre.invalid', 'maplibre.org', 'react.dev', 'wiki.openstreetmap.org'])
 /** The open watch data and what describes it. Only these may name real brands and link to their sites. */
 const OPEN_DATA = /^((public|dist)\/data\/(watches|houses|reported|earlier)\.geojson|src\/core\/reported(\.test)?\.ts|scripts\/watch-data-fixes\.json|docs\/data\.md)$/

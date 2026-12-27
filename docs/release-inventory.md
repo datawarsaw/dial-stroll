@@ -11,6 +11,7 @@ What this package contains, where it comes from and why it may be passed on. Che
 | `watches.geojson` | All the Places, run of 19 December 2026, processed by `scripts/build-watch-data.ts` | CC0 waiver stated on alltheplaces.xyz. The project gathers facts from brand websites, whose own terms were not reviewed | Include, without contact details. See [data.md](data.md) |
 | City names and rounded coordinates in the generator | General geographic knowledge | Facts | Include |
 | `land.geojson`, `borders.geojson` | Natural Earth 1:50m, through the npm package `world-atlas` 2.0.2 | Public domain data, ISC package | Include. Credit is shown on the map |
+| `share-atlas.jpg`, `share-study.jpg` | Pictures of this application, taken from its own pages without street tiles | Owner's own work with the data listed here | Include |
 | Archivo typeface | npm package `@fontsource-variable/archivo` | SIL Open Font License 1.1 | Include, with its licence text |
 | Runtime libraries: React, MapLibre GL JS, h3-js and their dependencies | npm, versions in `package-lock.json` | MIT, ISC, BSD, Apache-2.0. `npm run check:release` fails on anything else | Include. The build writes every licence text to `third-party-licences.txt`. |
 | Icon, ring, pins | Drawn in code | Owner's own work | Include |

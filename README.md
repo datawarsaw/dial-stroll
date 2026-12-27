@@ -55,7 +55,7 @@ The app starts from its own files. From zoom level 5 on, the browser loads stree
 | --- | --- |
 | `npm run build` | Type check and production build in `dist/`. Serve it from any static host. |
 | `npm test` | Unit tests |
-| `npm run test:e2e` | Browser tests on desktop and phone sizes. Run `npx playwright install chromium` first or set `CHROME_PATH`. |
+| `npm run test:e2e` | Browser tests on desktop and phone sizes. Run `npx playwright install chromium` first or set `CHROME_PATH`. With `ALL_BROWSERS=1` it also runs in Firefox and in WebKit, the engine of Safari. |
 | `npm run check:release` | Looks for real brand names outside the open data, private paths, secrets and unknown licences |
 | `npm run validate` | All of the above |
 | `npm run generate:land` | Rebuild the plain world map |
