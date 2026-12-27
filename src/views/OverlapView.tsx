@@ -4,6 +4,8 @@ import type { City } from '../core/cities.ts'
 import { monogram } from '../core/dial.ts'
 import { count, percent } from '../ui/format.ts'
 import { WORDS, type Unit } from '../ui/units.ts'
+import type { Place } from '../core/types.ts'
+import { Neighbours } from './Neighbours.tsx'
 
 interface Props {
   affinity: Affinity
@@ -11,14 +13,18 @@ interface Props {
   unit: Unit
   pair: [string, string] | null
   cities: City[]
+  places: readonly Place[]
   onPair: (pair: [string, string]) => void
   onCity: (city: City) => void
 }
 
 /** More rows than this cannot be read or tapped, so the widest networks are shown. */
 const SHOWN = 24
+/** With more brands no single pair can pass the correction for trying them all, and with more places the test takes too long. */
+const PAIRED = 10
+const TESTED = 5000
 
-export function OverlapView({ affinity: all, focus, unit, pair, cities, onPair, onCity }: Props) {
+export function OverlapView({ affinity: all, focus, unit, pair, cities, places, onPair, onCity }: Props) {
   // One tab stop for the whole matrix. Arrow keys move inside it.
   const [cell, setCell] = useState<[number, number]>([0, 1])
   const move = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -83,6 +89,7 @@ export function OverlapView({ affinity: all, focus, unit, pair, cities, onPair, 
           <div><dt>Only {a}</dt><dd>{onlyA}</dd></div>
           <div><dt>Only {b}</dt><dd>{onlyB}</dd></div>
         </dl>
+        {total <= PAIRED && places.length <= TESTED && <Neighbours places={places} pair={[a, b]} />}
         <ul className="chips">
           {shared.slice(0, 24).map((c) => <li key={c.key}><button onClick={() => onCity(c)}>{c.town && c.town !== c.label ? `${c.label}, ${c.town}` : c.label}</button></li>)}
         </ul>

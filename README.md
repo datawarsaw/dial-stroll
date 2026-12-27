@@ -29,7 +29,7 @@ Open the address it prints. It opens with real shops of four brands from an open
 | --- | --- |
 | Explore | Which streets hold the most brands, and who is missing? Open one for its shops in a suggested order, and save the stops as GPX for a phone. The numbers in the list are the numbers on the map. |
 | White space | Which streets or cities have your competitors but not you, and does that say anything about your brand? |
-| Overlap | Which brands are neighbours? |
+| Overlap | Which brands are neighbours, and is that more than chance? The [case study](case-study.html) explains the test and how it can mislead. |
 | New site | What stands within a radius of a point, and which of your current cities is it like? |
 | Changes | What was added, removed or moved between two snapshots? |
 

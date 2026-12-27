@@ -12,6 +12,12 @@ On a private list of 2,798 watch shops of 15 brands this finds 282 streets, half
 
 **Overlap** of two brands is the number of streets or cities both are in, divided by the number either is in (Jaccard index).
 
+**Side by side, or chance?** For a pair of brands the app counts the shops of either one that have the other within 150 m. Then it leaves every shop where it is and deals the brand names out again, 1,999 times, and compares. City-level points are left out. The random seed is fixed, so the same file always gives the same figures.
+
+What counts as chance decides the answer. The app deals names out within each country and never puts more shops beside their own brand than there are now. Without that second rule nearly every pair looks like a pattern, because brands hardly ever open two shops side by side and a free shuffle does it all the time. The deals are sampled by swapping two names at a time (200 swaps per shop to start, 10 between samples).
+
+A pair is called different only when it passes at 5% after Holm's correction for all pairs in the file. That is why the test is offered for up to 10 brands, and for up to 5,000 places to keep it quick. It says nothing about the reason, and a dealer who sells both brands looks the same as two shops. The [case study](../case-study.html) runs three versions of the test at four distances, including one that shuffles only inside each city.
+
 **White space** lists the streets or cities without your brand, those with the most competing brands first and then those with the most places. When a country is chosen, only that country is used.
 
 A street gap is marked when the file puts your brand somewhere in that city without an exact position. It may well be on that street.

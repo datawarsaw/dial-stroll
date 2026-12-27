@@ -115,6 +115,8 @@ ol.stops { list-style: none; padding: 0; }
 .matrix button:hover { outline: 2px solid var(--ink); outline-offset: -2px; }
 .matrix [aria-pressed=true] { outline: 3px solid var(--focus); outline-offset: -3px; }
 .matrix .self { background: repeating-linear-gradient(135deg, #dfe4ee 0 1px, #fff 1px 4px); }
+.beside { background: var(--wash); padding: .75rem .9rem; display: grid; gap: .4rem; font-size: .9375rem; min-block-size: 9.5rem; align-content: start; }
+.panel a { color: var(--steel); text-underline-offset: 3px; }
 .chips { display: flex; flex-wrap: wrap; gap: .25rem .9rem; }
 .chips button { color: var(--steel); text-decoration: underline; text-underline-offset: 3px; font-size: .875rem; min-block-size: 1.6rem; }
 

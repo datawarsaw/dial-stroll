@@ -402,3 +402,28 @@ test('an open street names reported shops as not checked and does not count them
   await line.getByRole('button').first().click()
   await expect(page.getByTestId('sheet')).toContainText('Nobody has checked it')
 })
+
+test('overlap says whether the pair stands side by side more than chance', async ({ page }) => {
+  await page.goto('/')
+  await page.reload()
+  await page.getByRole('button', { name: 'Overlap' }).click()
+  await expect(page.getByTestId('neighbours')).toContainText(/chance|difference/i)
+  await expect(page.getByTestId('neighbours')).toContainText('1,999 times', { timeout: 30_000 })
+  await page.getByRole('link', { name: 'How this works' }).click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Next door by choice, or by chance?')
+})
+
+test('case study: the stricter rule leaves fewer findings, and the keyboard can pick a pair', async ({ page }) => {
+  await page.goto('/case-study.html')
+  await expect(page.getByTestId('test-free').getByRole('listitem')).toHaveCount(6, { timeout: 30_000 })
+  const findings = (id: string) => page.getByTestId(id).locator('.pairs .more, .pairs .less').filter({ hasText: 'often' }).count()
+  const naive = await findings('test-free')
+  await page.getByLabel('And brands keep apart from themselves').check()
+  await expect(page.getByTestId('test-apart').getByRole('listitem')).toHaveCount(6, { timeout: 30_000 })
+  expect(await findings('test-apart')).toBeLessThan(naive)
+  const third = page.getByTestId('test-apart').getByRole('listitem').nth(2).getByRole('button')
+  await third.press('Enter')
+  await expect(third).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByRole('heading', { name: 'What this does not show' })).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
+})

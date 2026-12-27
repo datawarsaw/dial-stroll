@@ -34,6 +34,8 @@ Each step has a test that decides whether it was worth it.
 4. **Streets over time.** Which streets gain brands and which lose them. *Test: known openings of one year are found.*
 5. **City guides.** One page per city with its streets and walks, ready to print or share. *Test: someone uses one on a trip.*
 
+6. **Case studies.** Pages that each answer one spatial question on this data, run in the reader's browser and show where the method can mislead. The first asks whether brands stand side by side by choice. *Test: a reader who knows statistics finds no claim that the data does not carry.*
+
 A smarter gap score was tried and dropped on 24 December 2026: it gained 0.01 to 0.02 AUC, under the bar of 0.03 set beforehand.
 
 ## Not planned

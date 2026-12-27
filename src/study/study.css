@@ -1,0 +1,64 @@
+/* The long read. The atlas fills the window, this page scrolls. */
+.study { block-size: auto; }
+.study #root { block-size: auto; }
+.study .top a { color: #fff; }
+.study .home { margin-inline-end: auto; text-decoration: none; }
+.study .logo { font-size: 1.375rem; font-stretch: 125%; font-weight: 800; letter-spacing: -.01em; }
+.study .logo span { font-weight: 350; }
+.study main { max-inline-size: 44rem; margin-inline: auto; padding: 3.5rem 1.25rem 5rem; font-size: 1.0625rem; line-height: 1.6; }
+.study main > p { margin-block-end: 1rem; max-inline-size: 38rem; }
+.study h1 { font-size: clamp(2.25rem, 7vw, 3.75rem); line-height: 1; font-weight: 800; font-stretch: 118%; letter-spacing: -.02em; text-wrap: balance; margin-block-end: 1.5rem; }
+.study .intro { font-size: 1.25rem; line-height: 1.45; }
+.study h2 { font-size: 1.5rem; font-stretch: 112%; line-height: 1.2; margin-block: 2.75rem .75rem; }
+.study main a:not(.button) { color: var(--steel); text-underline-offset: 3px; }
+.study .button { display: inline-block; text-decoration: none; }
+.limits { list-style: disc; padding-inline-start: 1.2rem; display: grid; gap: .6rem; max-inline-size: 38rem; }
+.outcome { font-weight: 700; font-size: 1.1875rem; line-height: 1.35; text-wrap: balance; }
+
+.bench { background: var(--wash); padding: 1.5rem; margin-block: 1.75rem; display: grid; gap: 1.25rem; grid-template-columns: minmax(0, 1fr); line-height: 1.4; }
+.bench fieldset { border: 0; margin: 0; padding: 0; display: grid; gap: .15rem; min-inline-size: 0; }
+.bench legend { padding: 0; font-weight: 700; margin-block-end: .35rem; }
+.bench label { display: flex; gap: .65rem; align-items: start; padding-block: .35rem; cursor: pointer; font-size: 1rem; min-block-size: 2rem; }
+.bench input { accent-color: var(--ink); inline-size: 1.15rem; block-size: 1.15rem; margin: .12rem 0 0; flex: none; }
+.bench label strong { font-weight: 600; display: block; }
+.bench .radii { display: flex; flex-wrap: wrap; gap: 0 1.5rem; }
+.bench .radii legend { float: left; inline-size: 100%; }
+.test { background: #fff; padding: 1.25rem; display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr); min-block-size: 44rem; align-content: start; }
+.test .outcome { min-block-size: 3.2rem; }
+
+.pairs li + li { border-block-start: 1px solid var(--line); }
+.pairs button { inline-size: 100%; display: grid; grid-template-columns: 6.5rem minmax(0, 1fr) 12.5rem; gap: 1rem; align-items: center; padding: .55rem .5rem; line-height: 1.25; font-size: .9375rem; }
+.pairs button:hover { background: var(--wash); }
+.pairs [aria-pressed=true] { box-shadow: inset 3px 0 var(--ink); background: var(--wash); }
+.track { position: relative; block-size: 1.5rem; background: linear-gradient(var(--line), var(--line)) center / 100% 1px no-repeat; }
+.track i { position: absolute; }
+.band { inset-block: .4rem; background: #a9b9e2; border-radius: 2px; }
+.mean { inset-block: .4rem; inline-size: 2px; margin-inline-start: -1px; background: #fff; }
+.dot { inset-block-start: .3125rem; inline-size: .875rem; block-size: .875rem; margin-inline-start: -.4375rem; border-radius: 50%; background: var(--ink); box-shadow: 0 0 0 2px #fff; }
+.dot.more, .dot.less { background: var(--focus); }
+.read small { display: block; }
+.read .more, .read .less { color: var(--focus); font-weight: 650; }
+.keys { display: flex; flex-wrap: wrap; align-items: center; gap: .2rem .45rem; }
+.key-band { inline-size: 1.4rem; block-size: .6rem; background: #a9b9e2; border-radius: 2px; }
+
+.key-dot { inline-size: .75rem; block-size: .75rem; border-radius: 50%; background: var(--ink); margin-inline-start: .8rem; }
+.deals { margin: 0; }
+.deals figcaption { font-size: .9375rem; min-block-size: 2.7rem; }
+.deals svg { display: block; inline-size: 100%; }
+.deals rect { fill: #a9b9e2; }
+.deals text { font-size: 14px; fill: var(--soft); }
+.deals .base { stroke: #8391b3; }
+.deals line.real { stroke: var(--ink); stroke-width: 2.5; }
+.deals text.real { fill: var(--ink); font-weight: 700; font-size: 16px; }
+
+@media (max-width: 600px) {
+  .study main { padding-block-start: 2.25rem; }
+  .bench { margin-inline: -1.25rem; padding: 1.25rem; }
+  .test { margin-inline: -.75rem; padding: 1rem .75rem; min-block-size: 46rem; }
+  .pairs button { grid-template-columns: 6rem minmax(0, 1fr); gap: .3rem .75rem; }
+  .read { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 .35rem; }
+  .read small { margin-inline-start: auto; }
+  .deals text { font-size: 20px; }
+  .deals text.real { font-size: 22px; }
+}
+.key-dot.found { background: var(--focus); }

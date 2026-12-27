@@ -37,5 +37,5 @@ export default defineConfig({
       }
     },
   }],
-  build: { chunkSizeWarningLimit: 1500 },
+  build: { chunkSizeWarningLimit: 1500, rollupOptions: { input: ['index.html', 'case-study.html'] } },
 })

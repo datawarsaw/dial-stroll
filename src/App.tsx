@@ -377,7 +377,7 @@ function Workspace({ current, earlier, renames, failure, onRename, onLoad, onBun
           <WhitespaceView focus={focus} unit={unit} brands={brands} plan={dial} candidates={candidates} test={tested} minBrands={minBrands} cityless={cityless} total={totals.get(focus) ?? 0} selected={openGap}
             onMinBrands={setMinBrands} onSelect={showGap} onTry={trySite} />
         )}
-        {view === 'overlap' && <OverlapView affinity={affinity} focus={focus} unit={unit} pair={activePair} cities={inCountry} onPair={setPair} onCity={showCity} />}
+        {view === 'overlap' && <OverlapView affinity={affinity} focus={focus} unit={unit} pair={activePair} cities={inCountry} places={current.places} onPair={setPair} onCity={showCity} />}
         {view === 'site' && (
           <ScenarioView focus={focus} sites={reports} active={activeSite} radius={radius} placing={placing} onRadius={setRadius}
             onPlace={() => setPlacing(!placing)}
