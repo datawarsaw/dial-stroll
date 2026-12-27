@@ -20,7 +20,6 @@ interface Props {
   /** The street a phone reader has just come back from. */
   last: string | null
   /** The bundled list covers only brands with open data, and readers should know. */
-  openData: boolean
   /** Uncounted shops beside the open street, when the reader asked for them. */
   also: Place[]
   /** Shops of brands without an open list, named but not checked. */
@@ -30,10 +29,9 @@ interface Props {
   onOpen: (area: City | null) => void
   onPlace: (place: Place) => void
   /** Missing when the street map is on. */
-  onStreetMap?: () => void
 }
 
-export function ExploreView({ shown, brands, plan, selected, focus, unit, areas, open, last, openData, also, reported, onToggle, onClear, onOpen, onPlace, onStreetMap }: Props) {
+export function ExploreView({ shown, brands, plan, selected, focus, unit, areas, open, last, also, reported, onToggle, onClear, onOpen, onPlace }: Props) {
   const [all, setAll] = useState(false)
   const max = Math.max(1, brands[0]?.total ?? 0)
   const ranked = [...areas].sort((a, b) =>
@@ -51,7 +49,7 @@ export function ExploreView({ shown, brands, plan, selected, focus, unit, areas,
     <>
       <p className="lead" data-testid="shown">{count(shown.length, 'place')}{unit === 'streets' ? ', ' : ' in '}{count(areas.length, ...WORDS[unit])}</p>
 
-      {openData && <p className="note">{brands.length} brands so far. Others may be on these streets too.</p>}
+      <p className="note">{brands.length} brands so far. Others may be on these streets too.</p>
 
       <section>
         <h2>{unit === 'streets' ? 'Streets with the most brands' : 'Cities with the most places'}</h2>
@@ -64,7 +62,7 @@ export function ExploreView({ shown, brands, plan, selected, focus, unit, areas,
                 <span><strong>{area.label}</strong><small>{whereabouts(area)}</small></span>
                 <small className="sums">{count(area.counts.size, 'brand')}<br />{count(area.places.length, 'place')}</small>
               </button>
-              {open === area.key && <Inside area={area} unit={unit} plan={plan} focus={focus} openData={openData} also={also} reported={reported} onPlace={onPlace} onStreetMap={onStreetMap} />}
+              {open === area.key && <Inside area={area} unit={unit} plan={plan} focus={focus} also={also} reported={reported} onPlace={onPlace} />}
             </li>
           ))}
         </ul>
@@ -88,14 +86,14 @@ export function ExploreView({ shown, brands, plan, selected, focus, unit, areas,
 
       <section>
         {unit === 'streets' && <p className="note">A street is a chain of places no more than {STREET_GAP_KM * 1000} m apart, with at least {STREET_BRANDS} brands. A mall counts as one. Names come from the addresses.</p>}
-        {openData && <p className="note">Independent, not affiliated with the brands listed. Some shops are run by partners.</p>}
+        <p className="note">Independent, not affiliated with the brands listed. Some shops are run by partners.</p>
       </section>
     </>
   )
 }
 
-function Inside({ area, unit, plan, focus, openData, also, reported, onPlace, onStreetMap }: { area: City; unit: Unit; plan: DialPlan; focus: string; openData: boolean; also: Place[]; reported: Place[]; onPlace: (p: Place) => void; onStreetMap?: () => void }) {
-  if (unit === 'streets') return <div className="why"><StreetStops street={area} plan={plan} focus={focus} openData={openData} also={also} reported={reported} onPlace={onPlace} onStreetMap={onStreetMap} /></div>
+function Inside({ area, unit, plan, focus, also, reported, onPlace }: { area: City; unit: Unit; plan: DialPlan; focus: string; also: Place[]; reported: Place[]; onPlace: (p: Place) => void }) {
+  if (unit === 'streets') return <div className="why"><StreetStops street={area} plan={plan} focus={focus} also={also} reported={reported} onPlace={onPlace} /></div>
   const places = [...area.places].sort((a, b) => a.brand.localeCompare(b.brand) || a.name.localeCompare(b.name))
   return (
     <div className="why">
@@ -104,7 +102,7 @@ function Inside({ area, unit, plan, focus, openData, also, reported, onPlace, on
           <li key={p.id}><button className={p.brand === focus ? 'link focus' : 'link'} onClick={() => onPlace(p)}>{p.address ? `${p.name}, ${p.address}` : p.name}</button></li>
         ))}
       </ul>
-      {openData && places[0].capturedAt && <p className="note">As listed on {places[0].capturedAt}. Check address and hours with the brand before you go.</p>}
+      {places[0].capturedAt && <p className="note">As listed on {places[0].capturedAt}. Check address and hours with the brand before you go.</p>}
     </div>
   )
 }

@@ -4,7 +4,7 @@ import { test } from 'node:test'
 import { buildAffinity, closestBrand, orderBySimilarity, similarity } from './affinity.ts'
 import { compareSnapshots } from './changes.ts'
 import { buildCities, cityKey, fold, type City } from './cities.ts'
-import { alignSpelling, formatsOfOneChain, renameBrands } from './brands.ts'
+import { formatsOfOneChain, renameBrands } from './brands.ts'
 import { assignPositions, MAX_POSITIONS, monogram } from './dial.ts'
 import { bounds, centre, circleRing, distanceKm } from './geo.ts'
 import { cityFromAddress, countryName, importTable, joinTables, parseCsv, readTable, summarise, tableMapping, toCsv, toGeoJson } from './importer.ts'
@@ -171,10 +171,6 @@ test('the closest brand is null for an unknown brand and when no brand overlaps'
   const together = buildAffinity(buildCities([place('A', '1'), place('B', '1'), place('C', '2')]), ['A', 'B', 'C'])
   assert.equal(closestBrand(together, 'A'), 'B')
   assert.equal(closestBrand(together, 'Nope'), null)
-})
-test('snapshots with another spelling are compared as one', () => {
-  const now = [place('Alfa', 'c', { country: 'Poland' })]
-  assert.deepEqual(alignSpelling([place('ALFA', 'c', { country: 'POLAND' })], now).map((p) => [p.brand, p.country]), [['Alfa', 'Poland']])
 })
 test('the ranking test stays silent on small data', () => {
   assert.equal(testRanking(buildCities([place('A', '1'), place('B', '1')]), 'A'), null)
@@ -385,13 +381,6 @@ test('the open watch data is clean and carries no contact details', () => {
   assert.doesNotMatch(text, /phone|opening_hours|[\w.]+@[\w-]+\./)
   assert.ok(buildStreets(places).length > 50)
   assert.equal(new Set(places.map((p) => p.brand)).size, 4)
-})
-test('the shipped demo is clean', () => {
-  for (const year of [2025, 2026]) {
-    const { places, issues } = read('demo.geojson', readFileSync(`public/data/demo-${year}.geojson`, 'utf8'))
-    assert.deepEqual(issues, [])
-    assert.ok(places.length > 500 && places.every((p) => p.source === 'synthetic'))
-  }
 })
 test('the watch data build keeps a valid feature exactly as before', () => {
   const fixes = { partial: {}, exclude: [], set: [] }

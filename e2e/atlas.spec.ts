@@ -13,7 +13,7 @@ const settle = async (page: Page) => {
   await page.waitForFunction(() => window.atlasMap?.loaded() && !window.atlasMap.isMoving(), null, { timeout: 30_000 })
 }
 const onMap = (page: Page) => page.evaluate(() =>
-  window.atlasMap.queryRenderedFeatures({ layers: ['clusters', 'pins'] }).map((f) => ({ n: Number(f.properties.point_count ?? 1), at: f.geometry.coordinates })))
+  window.atlasMap.queryRenderedFeatures({ layers: ['clusters', 'pins', 'pins-far'] }).map((f) => ({ n: Number(f.properties.point_count ?? 1), at: f.geometry.coordinates })))
 const clickMap = async (page: Page, at: [number, number]) => {
   const { x, y } = await page.evaluate((p) => window.atlasMap.project(p), at)
   const box = (await page.getByTestId('map').boundingBox())!
@@ -32,18 +32,25 @@ test.beforeEach(async ({ page }) => {
   outside = []
   problems = []
   await page.emulateMedia({ reducedMotion: 'reduce' })
-  await page.route(/^https?:\/\/(?!127\.0\.0\.1)/, (route) => { outside.push(route.request().url()); return route.abort() })
+  // The street tiles answer, but are empty.
+  await page.route(/^https?:\/\/(?!127\.0\.0\.1)/, (route) => {
+    const url = route.request().url()
+    outside.push(url)
+    const headers = { 'access-control-allow-origin': '*' }
+    if (url === 'https://tiles.openfreemap.org/planet') return route.fulfill({ headers, json: { tiles: ['https://tiles.openfreemap.org/x/{z}/{x}/{y}.pbf'], maxzoom: 14, attribution: 'OpenStreetMap' } })
+    return url.startsWith('https://tiles.openfreemap.org/x/') ? route.fulfill({ status: 204, headers }) : route.abort()
+  })
   page.on('console', (m) => { if (m.type() === 'error') problems.push(m.text()) })
   page.on('pageerror', (e) => problems.push(e.message))
-  await page.goto('/#data=example')
+  await page.goto('/')
   await settle(page)
 })
 test.afterEach(() => { expect(problems).toEqual([]) })
 
-test('opens without contacting anyone', async ({ page }) => {
-  await expect(page.getByTestId('shown')).toHaveText(/^[1-9]\d* places, [1-9]\d* streets$/)
+test('starts without contacting anyone', async ({ page }) => {
+  await expect(page.getByTestId('shown')).toHaveText(/^1,?\d{3} places, \d\d streets$/)
   await page.getByRole('button', { name: 'Cities', exact: true }).click()
-  await expect(page.getByTestId('shown')).toHaveText(/^[1-9]\d* places in 1\d\d cities$/)
+  await expect(page.getByTestId('shown')).toHaveText(/^1,?\d{3} places in \d{3} cities$/)
   expect(outside).toEqual([])
 })
 
@@ -63,29 +70,6 @@ test('a street opens with its walk, and the walk can be saved', async ({ page })
   await expect(page.getByTestId('gaps')).toContainText(/streets? without/)
   await page.getByRole('button', { name: 'Cities', exact: true }).click()
   await expect(page.getByTestId('gaps')).toContainText(/cit(y|ies) without/)
-})
-
-test('opens on the open watch data, and can switch to the example', async ({ page }) => {
-  await page.goto('about:blank')
-  await page.goto('/')
-  await settle(page)
-  await expect(page.locator('main')).toContainText('4 brands so far')
-  await expect(page.getByTestId('shown')).toHaveText(/^1,?\d{3} places, \d\d streets$/)
-  await expect(page.locator('ul.rows')).toContainText('Ginza')
-  expect(outside).toEqual([])
-  // The bundled comparison covers two of the four brands, and says so.
-  await page.getByRole('button', { name: 'Changes' }).click()
-  await expect(page.getByTestId('changes')).toHaveText(/^[1-9]\d* added, [1-9]\d* removed, [1-9]\d* moved$/)
-  await expect(page.locator('main')).toContainText('The other brands have no earlier list yet.')
-  await expect(page.getByRole('heading', { name: 'Every change' })).toBeVisible()
-  await expect(page.locator('table.diverging tbody tr')).toHaveCount(2)
-  expect(outside).toEqual([])
-  await page.getByRole('button', { name: /open your own data/ }).click()
-  await page.getByRole('button', { name: 'Open the invented example with two dates' }).click()
-  await settle(page)
-  await page.getByRole('button', { name: 'Changes' }).click()
-  expect(page.url()).toContain('data=example')
-  await expect(page.getByTestId('changes')).toBeVisible()
 })
 
 test('a street is found by its name without accents, and its link opens it again', async ({ page }) => {
@@ -111,21 +95,11 @@ test('a street is found by its name without accents, and its link opens it again
   await expect(page.locator('.stops')).toContainText('Omega')
 })
 
-test('data that fails to load leaves the open data in place', async ({ page }) => {
-  await page.route('**/watches.geojson', (route) => route.fulfill({ status: 503, body: '' }))
-  const before = await page.getByTestId('shown').innerText()
-  await page.locator('.data').click()
-  await page.getByRole('button', { name: 'Go back to the open watch data' }).click()
-  await expect(page.getByRole('alert')).toContainText('status 503')
-  await expect(page.getByTestId('shown')).toHaveText(before)
-  problems = problems.filter((p) => !/503/.test(p))
-})
-
 test('a brand filter changes list and map together', async ({ page }) => {
-  await page.getByRole('button', { name: /^Kestrane/ }).click()
+  await page.locator('.bars button').nth(1).click()
   await settle(page)
   const total = Number((await page.getByTestId('shown').innerText()).split(' ')[0])
-  expect(total).toBeLessThan(200)
+  expect(total).toBeLessThan(400)
   await page.getByLabel('Country').selectOption('Switzerland')
   await settle(page)
   await expect.poll(async () => (await onMap(page)).reduce((sum, f) => sum + f.n, 0))
@@ -146,14 +120,16 @@ test('a cluster opens step by step down to one place', async ({ page }) => {
   const sheet = page.getByTestId('sheet')
   await expect(sheet).toBeVisible()
   if (await sheet.getByText('at one address').isVisible()) await sheet.getByRole('listitem').first().getByRole('button').click()
-  await expect(sheet.getByText('synthetic')).toBeVisible()
+  await expect(sheet).toContainText('Position')
 })
 
 test('white space: ranking, its test, then a site', async ({ page }) => {
   await page.getByRole('button', { name: 'White space' }).click()
+  await expect(page.getByTestId('ranking-test')).toContainText('the order cannot tell them apart')
+  await page.getByRole('button', { name: 'Cities', exact: true }).click()
   await expect(page.getByTestId('ranking-test')).toContainText('A coin toss')
   const before = await page.getByTestId('gaps').innerText()
-  await page.getByLabel('Highlight').selectOption('Kestrane')
+  await page.getByLabel('Highlight').selectOption({ index: 1 })
   await expect(page.getByTestId('gaps')).not.toHaveText(before)
   await page.locator('ol.rows > li > button').first().click()
   await page.getByRole('button', { name: 'Try a site here' }).click()
@@ -163,8 +139,10 @@ test('white space: ranking, its test, then a site', async ({ page }) => {
 
 test('overlap: a pair of brands lists the cities they share', async ({ page }) => {
   await page.getByRole('button', { name: 'Overlap' }).click()
-  await page.getByRole('button', { name: /^Corvane and Dunmarrow:/ }).click()
-  await expect(page.getByTestId('pair')).toContainText('Corvane and Dunmarrow')
+  const pair = page.getByRole('grid').locator('button:not([aria-pressed=true])').last()
+  const names = (await pair.getAttribute('aria-label'))!.split(':')[0]
+  await pair.click()
+  await expect(page.getByTestId('pair')).toContainText(names)
 })
 
 test('a site is placed on the map and the radius changes the count', async ({ page }) => {
@@ -199,89 +177,10 @@ test('keyboard alone: a place, a pair of brands and a new site', async ({ page }
   await page.locator('canvas').focus()
   await page.keyboard.press('Enter')
   await expect(page.getByTestId('sites')).toContainText('Site 1')
-  await page.locator('.data').press('Enter')
+  await page.getByRole('button', { name: 'About' }).press('Enter')
+  await expect(page.locator('dialog')).toHaveCount(1)
   await page.mouse.click(4, 4)
   await expect(page.locator('dialog')).toHaveCount(0)
-})
-
-test('changes compares the two example snapshots', async ({ page }) => {
-  await page.getByRole('button', { name: 'Changes' }).click()
-  await expect(page.getByTestId('changes')).toHaveText(/^[1-9]\d* added, [1-9]\d* removed, [1-9]\d* moved$/)
-})
-
-test('own file: errors are named, and every view follows the new data', async ({ page }) => {
-  await page.getByRole('button', { name: /Example 2026/ }).click()
-  const csv = [
-    'id;marka;miasto;kraj;szerokość;długość', 'a1;Alfa;Warszawa;Polska;52,2297;21,0122', 'b1;Beta;Warszawa;Polska;52,2297;21,0122',
-    'b2;Beta;Kraków;Polska;50,0614;19,9366', 'b2;Beta;Gdańsk;Polska;54,3520;18,6466', 'c1;Alfa;Lublin;Polska;95;22,5', 'x;<img src=x onerror=alert(1)>;Kraków;Polska;50,0615;19,9367',
-  ].join('\n')
-  await page.locator('input[type=file]').setInputFiles({ name: 'sklepy.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) })
-  const report = page.getByTestId('import-report')
-  await expect(report).toContainText('4 rows of 6 can be loaded')
-  await expect(report).toContainText('This ID is already used')
-  await report.getByText('Row by row').click()
-  await expect(report).toContainText('This ID is already used in row 4')
-  await expect(report).toContainText('out of range')
-  await page.getByRole('button', { name: 'Open this data' }).click()
-  await settle(page)
-  await expect(page.getByTestId('shown')).toHaveText('4 places in 2 cities')
-  await expect.poll(async () => (await onMap(page)).reduce((sum, f) => sum + f.n, 0)).toBe(4)
-  await expect(page.locator('main img')).toHaveCount(0)
-
-  // Two brands at one address: no zoom can part them, so they are listed.
-  await page.evaluate(() => window.atlasMap.jumpTo({ center: [21.0122, 52.2297], zoom: 16 }))
-  await settle(page)
-  await clickMap(page, [21.0122, 52.2297])
-  await expect(page.getByTestId('sheet')).toContainText('2 places at one address')
-
-  await page.getByRole('button', { name: 'White space' }).click()
-  await page.getByRole('slider').fill('1')
-  await page.getByLabel('Highlight').selectOption('Alfa')
-  await expect(page.getByTestId('gaps')).toHaveText('1 city without Alfa')
-  await expect(page.getByTestId('ranking-test')).toContainText('Too little data')
-  await page.getByRole('button', { name: 'Changes' }).click()
-  await expect(page.getByRole('button', { name: 'Add an earlier snapshot' })).toBeVisible()
-})
-
-test('several files at once: one per brand', async ({ page }) => {
-  await page.getByRole('button', { name: /Example 2026/ }).click()
-  const file = (brand: string, lng: number) => ({
-    name: `${brand}.geojson`, mimeType: 'application/geo+json',
-    buffer: Buffer.from(JSON.stringify({ type: 'FeatureCollection', features: [{ type: 'Feature', id: brand, geometry: { type: 'Point', coordinates: [lng, 52.2] }, properties: { brand, 'addr:city': 'Warszawa', 'addr:country': 'PL' } }] })),
-  })
-  await page.locator('input[type=file]').setInputFiles([file('Alfa', 21), file('Beta', 21.01)])
-  await expect(page.getByTestId('import-report')).toContainText('2 rows of 2 can be loaded')
-  await page.getByRole('button', { name: 'Open this data' }).click()
-  await settle(page)
-  await expect(page.getByTestId('shown')).toHaveText('2 places in 1 city')
-  await expect(page.locator('main')).toContainText('Poland')
-})
-
-test('hundreds of brands, and a second file with the same name and size', async ({ page }) => {
-  const load = async (rows: string[]) => {
-    await page.locator('.data').click()
-    await page.locator('input[type=file]').setInputFiles({ name: 'x.csv', mimeType: 'text/csv', buffer: Buffer.from(['id,brand,city,lng,lat', ...rows].join('\n')) })
-    await page.getByRole('button', { name: 'Open this data' }).click()
-    await settle(page)
-  }
-  await load(Array.from({ length: 500 }, (_, i) => `${i},Brand ${i},City ${i % 9},${i % 90},10`))
-  await page.getByRole('button', { name: 'Overlap' }).click()
-  await expect(page.locator('main')).toContainText('out of 500')
-  await page.getByRole('button', { name: 'Explore' }).click()
-  await load(['1,A,X,1,1', '2,B,X,1.1,1.1'])
-  await page.getByRole('button', { name: 'A 1', exact: true }).click()
-  await load(['1,C,X,1,1', '2,D,X,1.1,1.1'])
-  await expect(page.getByTestId('shown')).toHaveText('2 places in 1 city')
-  expect(page.url()).toContain('brand=C')
-})
-
-test('the street map is optional, and its failure leaves the plain map', async ({ page }) => {
-  await page.getByLabel(/Street map/).click()
-  await expect(page.getByRole('alert')).toContainText('The plain map stays on')
-  expect(outside.length).toBeGreaterThan(0)
-  await expect(page.getByLabel(/Street map/)).not.toBeChecked()
-  expect((await onMap(page)).length).toBeGreaterThan(0)
-  problems = problems.filter((p) => !/ERR_FAILED|Failed to load resource/.test(p))
 })
 
 test('without WebGL2 a simple map takes over and every view still works', async ({ page }) => {
@@ -296,7 +195,6 @@ test('without WebGL2 a simple map takes over and every view still works', async 
   const map = page.getByTestId('flat-map')
   await expect(map).toBeVisible()
   await expect(page.locator('.legend')).toContainText('Simple map')
-  await expect(page.getByLabel(/Street map/)).toHaveCount(0)
   const picture = () => page.locator('canvas').evaluate((c: HTMLCanvasElement) => c.toDataURL())
   // The land and its borders are drawn, not just the places on an empty sea.
   const share = (colour: string) => page.locator('canvas').evaluate((c: HTMLCanvasElement, wanted) => {
@@ -305,8 +203,8 @@ test('without WebGL2 a simple map takes over and every view still works', async 
     for (let i = 0; i < data.length; i += 4) if (`${data[i]},${data[i + 1]},${data[i + 2]}` === wanted) hits += 1
     return hits / (data.length / 4)
   }, colour)
-  await expect.poll(() => share('237,240,243')).toBeGreaterThan(0.1)
-  expect(await share('185,200,220')).toBeGreaterThan(0.1)
+  await expect.poll(() => share('240,242,245')).toBeGreaterThan(0.1)
+  expect(await share('188,205,228')).toBeGreaterThan(0.1)
   let before = await picture()
   await page.locator('ul.rows > li > button').first().click()
   await expect.poll(picture).not.toBe(before)
@@ -315,14 +213,14 @@ test('without WebGL2 a simple map takes over and every view still works', async 
   await expect.poll(picture).not.toBe(before)
   await page.locator('.places button').first().click()
   await expect(page.getByTestId('sheet')).toContainText('Position')
-  await page.getByRole('button', { name: 'Close' }).click()
+  await page.getByRole('button', { name: 'Close', exact: true }).click()
   // The chosen place is in the middle of the map, so a click there finds it or its group.
   // On a phone the map is small and places cluster; zoom in to part them first.
   for (let i = 0; i < 6; i += 1) await map.getByRole('button', { name: 'Zoom in' }).click()
   const box = (await map.boundingBox())!
   for (let i = 0; i < 8 && !(await page.getByTestId('sheet').isVisible()); i += 1) await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
   await expect(page.getByTestId('sheet')).toBeVisible()
-  await page.getByRole('button', { name: 'Close' }).click()
+  await page.getByRole('button', { name: 'Close', exact: true }).click()
   await leaveStreet(page)
   for (const name of ['White space', 'Overlap', 'Changes', 'New site']) await page.getByRole('navigation').getByRole('button', { name }).click()
   await page.getByRole('button', { name: 'Place a site' }).click()
@@ -363,10 +261,11 @@ test('nothing spills sideways', async ({ page }) => {
     await page.getByRole('navigation').getByRole('button', { name }).click()
     expect(await page.evaluate(() => [document.documentElement, document.querySelector('.panel')!].every((e) => e.scrollWidth <= e.clientWidth)), name).toBe(true)
   }
-  await page.locator('.data').click()
-  await page.locator('input[type=file]').setInputFiles({ name: 'x.csv', mimeType: 'text/csv', buffer: Buffer.from('id,brand,lng,lat\n1,A,1,1') })
-  await expect(page.getByTestId('import-report')).toBeVisible()
-  expect(await page.evaluate(() => { const d = document.querySelector('dialog')!; return d.scrollWidth <= d.clientWidth })).toBe(true)
+  await page.getByRole('navigation').getByRole('button', { name: 'Explore' }).click()
+  await page.getByRole('button', { name: /^Unrolled/ }).click()
+  expect(await page.getByTestId('unrolled').evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(true)
+  await page.getByRole('button', { name: 'About' }).click()
+  expect(await page.locator('dialog').evaluate((d) => d.scrollWidth <= d.clientWidth)).toBe(true)
 })
 
 test('houses that also make watches appear on request and are never counted', async ({ page }) => {
@@ -426,4 +325,60 @@ test('case study: the stricter rule leaves fewer findings, and the keyboard can 
   await expect(third).toHaveAttribute('aria-pressed', 'true')
   await expect(page.getByRole('heading', { name: 'What this does not show' })).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
+})
+
+test('changes covers two of the four brands, and says so', async ({ page }) => {
+  await page.getByRole('button', { name: 'Changes' }).click()
+  await expect(page.getByTestId('changes')).toHaveText(/^[1-9]\d* added, [1-9]\d* removed, [1-9]\d* moved$/)
+  await expect(page.locator('main')).toContainText('The other brands have no earlier list yet.')
+  await expect(page.locator('table.diverging tbody tr')).toHaveCount(2)
+})
+
+test('three ways to see the shops, and the address remembers which', async ({ page }) => {
+  const drawn = (layer: string) => page.evaluate((id) => window.atlasMap.queryRenderedFeatures({ layers: [id] }).length, layer)
+  await expect.poll(() => drawn('clusters')).toBeGreaterThan(3)
+  await page.getByRole('button', { name: /^Relief/ }).click()
+  await settle(page)
+  await expect.poll(() => drawn('columns')).toBeGreaterThan(3)
+  expect(await drawn('clusters')).toBe(0)
+  // Closer in, the same shops stand in smaller columns.
+  await page.evaluate(() => window.atlasMap.jumpTo({ center: [139.765, 35.672], zoom: 14 }))
+  await settle(page)
+  await expect.poll(() => drawn('columns')).toBeGreaterThan(1)
+  await page.getByRole('button', { name: /^Unrolled/ }).click()
+  const strips = page.getByTestId('unrolled').locator('ol > li')
+  await expect(strips).toHaveCount(85)
+  await expect(strips.first()).toContainText('Ginza')
+  await page.reload()
+  await expect(strips).toHaveCount(85)
+  await strips.first().getByRole('button').press('Enter')
+  await expect(page.getByTestId('unrolled')).toHaveCount(0)
+  await expect(page.locator('main')).toContainText('Suggested order')
+  await settle(page)
+  await expect.poll(() => drawn('fixed')).toBeGreaterThan(1)
+})
+
+test('streets are asked for on a close look, and the map does without them', async ({ page }) => {
+  expect(outside).toEqual([])
+  await page.evaluate(() => window.atlasMap.jumpTo({ center: [139.765, 35.672], zoom: 14 }))
+  await expect(page.locator('.maplibregl-ctrl-attrib')).toContainText('OpenStreetMap')
+  expect(outside.every((url) => url.startsWith('https://tiles.openfreemap.org/'))).toBe(true)
+  await page.route('https://tiles.openfreemap.org/**', (route) => { outside.push('failed'); return route.abort() })
+  await page.reload()
+  await settle(page)
+  await page.evaluate(() => window.atlasMap.jumpTo({ center: [139.765, 35.672], zoom: 14 }))
+  await settle(page)
+  expect((await onMap(page)).length).toBeGreaterThan(0)
+  // One failed attempt is not repeated with every move.
+  for (const zoom of [13, 14, 13]) await page.evaluate((z) => window.atlasMap.jumpTo({ zoom: z }), zoom)
+  await settle(page)
+  expect(outside.filter((x) => x === 'failed')).toHaveLength(1)
+  problems = problems.filter((p) => !/ERR_FAILED|Failed to load resource/.test(p))
+})
+
+test('the case study is one click away, and back', async ({ page }) => {
+  await page.getByRole('link', { name: 'Case study' }).click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Next door by choice, or by chance?')
+  await page.getByRole('link', { name: 'Open the atlas' }).click()
+  await expect(page.getByTestId('shown')).toBeVisible()
 })

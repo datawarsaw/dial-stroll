@@ -327,7 +327,7 @@ function Workspace({ current }: { current: Dataset }) {
           <Dial present={new Set(page.counts.keys())} plan={dial} focus={focus}>{String(page.counts.size)}</Dial>
           <span><h1 ref={title} tabIndex={-1}>{page.label}</h1><small>{whereabouts(page)}. {count(page.places.length, 'shop')}, {count(page.counts.size, 'brand')}</small></span>
         </div>
-        <StreetStops street={page} plan={dial} focus={focus} openData also={besides} reported={rumoured} onPlace={(p) => { setTall(false); showPlace(p) }} />
+        <StreetStops street={page} plan={dial} focus={focus} also={besides} reported={rumoured} onPlace={(p) => { setTall(false); showPlace(p) }} />
       </main> : <main className="panel">
         {view !== 'site' && (
           <div className="filters">
@@ -352,7 +352,7 @@ function Workspace({ current }: { current: Dataset }) {
           </div>
         )}
         {view === 'explore' && (
-          <ExploreView shown={shown} brands={brandRows} plan={dial} selected={selected} focus={focus} unit={unit} areas={shownAreas} open={openArea} last={last.current} openData also={besides} reported={rumoured}
+          <ExploreView shown={shown} brands={brandRows} plan={dial} selected={selected} focus={focus} unit={unit} areas={shownAreas} open={openArea} last={last.current} also={besides} reported={rumoured}
             onOpen={openStreet} onPlace={showPlace} onClear={() => setSelected(new Set())}
             onToggle={(brand) => { const next = new Set(selected); if (!next.delete(brand)) next.add(brand); setSelected(next); setSheet([]) }} />
         )}

@@ -1,6 +1,7 @@
 /** A plain 2D map for browsers without WebGL2. It takes the same input as the full map. */
 import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import type { FeatureCollection, Geometry, Position } from 'geojson'
+import { LOOK } from '../theme.ts'
 import { ALSO_ZOOM, alsoId, dialId, drawIcon, FOCUS, INK, MUTED, PIXEL_RATIO, pinId, STEEL } from './icons.ts'
 import { monogram } from '../core/dial.ts'
 import { bounds, wrapLng } from '../core/geo.ts'
@@ -100,16 +101,16 @@ export function FlatMap(props: AtlasMapProps) {
       c.beginPath()
       for (const n of copies) for (const line of lines) line.forEach(([x, y], i) => c[i ? 'lineTo' : 'moveTo'](left + (x + n) * world, top + y * world))
     }
-    c.fillStyle = '#b9c8dc'
+    c.fillStyle = LOOK.sea
     c.fillRect(0, 0, width, height)
     trace(ground.land)
-    c.fillStyle = '#edf0f3'
+    c.fillStyle = LOOK.land
     c.fill('evenodd')
-    c.strokeStyle = '#8fa3c0'
+    c.strokeStyle = LOOK.coast
     c.lineWidth = 0.6
     c.stroke()
     trace(ground.borders)
-    c.strokeStyle = '#b4bfce'
+    c.strokeStyle = LOOK.border
     c.stroke()
     for (const { geometry, properties } of areas) {
       const cell = properties?.kind === 'cell'
@@ -195,9 +196,9 @@ export function FlatMap(props: AtlasMapProps) {
         if (taken.some(([tx, ty, t]) => Math.abs(tx - p[0]) < t + half && Math.abs(ty - y) < 20)
           || found.some((h) => Math.abs(h.x - p[0]) < h.r + half && Math.abs(h.y - y + 4) < h.r + 6)) continue
         taken.push([p[0], y, half])
-        c.strokeStyle = '#edf0f3'
+        c.strokeStyle = LOOK.land
         c.strokeText(label, p[0], y)
-        c.fillStyle = '#33426b'
+        c.fillStyle = LOOK.place
         c.fillText(label, p[0], y)
       }
     }

@@ -6,10 +6,10 @@ import type { DialPlan } from '../core/dial.ts'
 import type { Place } from '../core/types.ts'
 import { download, km } from '../ui/format.ts'
 
-interface Props { street: City; plan: DialPlan; focus: string; openData: boolean; also: Place[]; reported: Place[]; onPlace: (p: Place) => void; onStreetMap?: () => void }
+interface Props { street: City; plan: DialPlan; focus: string; also: Place[]; reported: Place[]; onPlace: (p: Place) => void }
 
 /** What is on a street, as numbered stops. The numbers are the ones on the map. */
-export function StreetStops({ street, plan, focus, openData, also, reported, onPlace, onStreetMap }: Props) {
+export function StreetStops({ street, plan, focus, also, reported, onPlace }: Props) {
   const round = walk(street.places)
   const missing = [...plan.slots.keys()].filter((b) => !street.counts.has(b))
   return (
@@ -19,7 +19,6 @@ export function StreetStops({ street, plan, focus, openData, also, reported, onP
       <Beside label="Also here, not counted" places={also} onPlace={onPlace} />
       <p>Suggested order, {km(round.km)} in straight lines. These are stops, not walking directions.</p>
       <button className="button quiet" onClick={() => download(`${street.label}.gpx`, toGpx(`${street.label}, ${street.town}`, round.order), 'application/gpx+xml')}>Save the stops for a phone (GPX)</button>
-      {onStreetMap && <button className="link" onClick={onStreetMap}>Draw the streets (from openfreemap.org)</button>}
       <ol className="places stops">
         {round.order.map((p, i) => {
           const leg = i ? distanceKm(round.order[i - 1].at, p.at) : 0
@@ -31,7 +30,7 @@ export function StreetStops({ street, plan, focus, openData, also, reported, onP
           )
         })}
       </ol>
-      {openData && street.places[0].capturedAt && <p className="note">As listed on {street.places[0].capturedAt}. Check address and hours with the brand before you go.</p>}
+      {street.places[0].capturedAt && <p className="note">As listed on {street.places[0].capturedAt}. Check address and hours with the brand before you go.</p>}
     </>
   )
 }

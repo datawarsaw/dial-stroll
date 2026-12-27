@@ -17,7 +17,6 @@
     "test:e2e": "playwright test",
     "build:data": "node scripts/build-watch-data.ts",
     "build:reported": "node scripts/build-reported.ts",
-    "generate:demo": "node scripts/generate-demo.ts",
     "generate:land": "node scripts/generate-land.mjs",
     "check:release": "node scripts/check-release.mjs",
     "validate": "npm run build && npm test && npm run check:release && npm run test:e2e"

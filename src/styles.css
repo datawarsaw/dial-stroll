@@ -210,27 +210,10 @@ tr.active th { font-weight: 700; }
 [hidden] { display: none !important; }
 dialog { inline-size: min(44rem, calc(100vw - 2rem)); max-block-size: calc(100dvh - 2rem); border: 0; padding: 0; color: var(--ink); }
 dialog .body { padding: 1.5rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; align-content: start; }
-dialog::backdrop { background: rgb(22 36 77 / .5); }
+dialog::backdrop { background: rgb(20 34 74 / .5); }
 dialog h1 { font-size: 1.5rem; font-stretch: 112%; line-height: 1.2; }
-.drop { display: grid; grid-template-columns: minmax(0, 1fr); gap: .25rem; border: 2px dashed var(--edge); padding: 1.25rem; cursor: pointer; }
-.drop.over { background: var(--wash); border-color: var(--steel); }
-.drop span { font-size: .875rem; color: var(--soft); }
-.drop input { position: absolute; opacity: 0; inline-size: 1px; block-size: 1px; }
-.drop:focus-within { outline: 3px solid var(--steel); outline-offset: 2px; }
-.drop u { text-underline-offset: 3px; }
-.mapping { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: .75rem; font-size: .875rem; margin-block: .25rem; }
-.mapping select { inline-size: 100%; }
-.issues { max-block-size: 12rem; overflow-y: auto; font-size: .875rem; border: 1px solid var(--line); padding: .5rem .75rem; margin-block: .6rem; }
-.issues .error b { color: var(--focus); }
-[data-testid=import-report] { display: grid; gap: .75rem; justify-items: start; }
-[data-testid=import-report] > * { max-inline-size: 100%; }
-[data-testid=import-report] details, [data-testid=import-report] > .issues { inline-size: 100%; margin: 0; }
 summary { cursor: pointer; font-weight: 600; min-block-size: 1.75rem; }
-.names { display: grid; gap: .4rem; max-block-size: 15rem; overflow-y: auto; padding: 4px; margin-block-start: .5rem; }
-.names li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .75rem; align-items: center; font-size: .875rem; }
-.names input { border: 1px solid var(--edge); border-radius: 3px; padding: .35rem .5rem; min-inline-size: 0; }
 dialog a { color: var(--steel); }
-dialog footer .note { flex-basis: 100%; }
 dialog footer > a { font-size: .875rem; }
 dialog footer { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; border-block-start: 1px solid var(--line); padding-block-start: .9rem; }
 .blank { padding: 2rem; }

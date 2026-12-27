@@ -9,13 +9,12 @@ What this package contains, where it comes from and why it may be passed on. Che
 | `earlier.geojson` | All the Places, run of 3 January 2026, the two brands listed then, built by `scripts/build-watch-data.ts` | CC0 | Include, without contact details, read only by the view Changes |
 | `houses.geojson` | All the Places, run of 12 December 2026, processed by the same script | As for `watches.geojson` | Include, without contact details, never counted |
 | `watches.geojson` | All the Places, run of 19 December 2026, processed by `scripts/build-watch-data.ts` | CC0 waiver stated on alltheplaces.xyz. The project gathers facts from brand websites, whose own terms were not reviewed | Include, without contact details. See [data.md](data.md) |
-| `demo-*.geojson` | `scripts/generate-demo.ts`, seeded random generator, invented brands | Owner's own work | Include |
 | City names and rounded coordinates in the generator | General geographic knowledge | Facts | Include |
 | `land.geojson`, `borders.geojson` | Natural Earth 1:50m, through the npm package `world-atlas` 2.0.2 | Public domain data, ISC package | Include. Credit is shown on the map |
 | Archivo typeface | npm package `@fontsource-variable/archivo` | SIL Open Font License 1.1 | Include, with its licence text |
 | Runtime libraries: React, MapLibre GL JS, h3-js and their dependencies | npm, versions in `package-lock.json` | MIT, ISC, BSD, Apache-2.0. `npm run check:release` fails on anything else | Include. The build writes every licence text to `third-party-licences.txt`. |
 | Icon, ring, pins | Drawn in code | Owner's own work | Include |
-| Street map | OpenFreeMap, loaded by the visitor's browser only when switched on | Not part of the package. Its style carries the OpenStreetMap credit | Link only |
+| Street map | OpenFreeMap, loaded by the visitor's browser when it zooms in | Not part of the package. The map shows the OpenStreetMap credit | Link only |
 
 `scripts/check-release.mjs` contains real watch brand names as the list of words it searches for. Elsewhere they appear only in the open data and its description.
 

@@ -21,7 +21,7 @@ npm ci
 npm run dev
 ```
 
-Open the address it prints. It opens with real shops of four brands from an open list, [described here](docs/data.md). An invented example with two dates shows the Changes view: open the data name at the top right.
+Open the address it prints. It opens with real shops of four brands from an open list, [described here](docs/data.md).
 
 ## What it does
 
@@ -33,38 +33,19 @@ Open the address it prints. It opens with real shops of four brands from an open
 | New site | What stands within a radius of a point, and which of your current cities is it like? |
 | Changes | What was added, removed or moved between two snapshots? |
 
-**The ring.** Each brand keeps one fixed position on a ring, like an hour on a watch. Blue means listed, a thin grey line means not listed, and red is your brand. You can see who is missing without learning a colour per brand. Past 24 brands, the smallest share the last position, and yours always has its own.
+**The ring.** Each brand keeps one fixed position on a ring, like an hour on a watch. A thick arc means listed, a thin line means not listed, and red is your brand. You can see who is missing without learning a colour per brand. Past 24 brands, the smallest share the last position, and yours always has its own.
+
+**Three ways to see the same shops.** *Rings* show who is where: the ring grows with the number of shops, and a brand's arc is thicker the more shops it has. *Relief* shows how many, as columns on a tilted map that split as you zoom in. *Unrolled* shows how close: every street pulled straight and drawn to one scale.
 
 **The ranking comes with a test.** White space puts streets or cities with the most competitors first, then checks how well that order fits your brand: for some chains it says a lot, for others almost nothing. [How it works](docs/method.md), and why there is no smarter score.
 
-## Your data
+## The data file
 
-Open the dataset name at the top right. Column names are recognised in English and Polish, and you can map the rest by hand.
-
-| Field | Required | Meaning |
-| --- | --- | --- |
-| `id` | recommended | Unique and stable. Changes matches places by it, then by brand and position. |
-| `brand` | yes | |
-| `lng`, `lat` | yes for CSV | WGS 84 degrees. GeoJSON uses `Point` geometry, longitude first. |
-| `city`, `country` | recommended | Without a city, a place is on the map but not in city analysis. |
-| `address` | recommended | Gives a street its name. If there is no city, the town after the postcode is used. |
-| `streetName` | no | Names the street or mall when the addresses would give a poor name. One place per street is enough. |
-| `name` | no | |
-| `precision` | no | `address`, `street`, `venue` or `city`. City-level points are drawn hollow and are never counted in a radius or a street. |
-| `source` | no | Where the record came from. |
-| `capturedAt` | no | Date of the snapshot. |
-
-Several files can be opened together, for example one per brand. [All the Places](https://www.alltheplaces.xyz/) publishes store lists of many brands under CC0, and its GeoJSON files can be imported. Rows that cannot be used are listed. Two-letter country codes are turned into names.
-
-When a chain lists each shop format as a brand, join or rename them while loading.
-
-Rows with a repeated ID, a missing brand or impossible coordinates are left out, and each is listed with its row number. Different brands at one address are all kept.
-
-To change what the app opens with, replace `public/data/watches.geojson`. No code changes are needed.
+The app reads `public/data/watches.geojson`: one `Point` per shop, longitude first, with `id`, `brand`, `city`, `country`, `address`, `precision`, `source` and `capturedAt`. `streetName` names a street when its addresses would give a poor name. City-level points are drawn hollow and never counted in a radius or a street. Replace the file to show other places. No code changes are needed.
 
 ## Network requests
 
-By default the app contacts no one but its own origin. The **Street map** box loads tiles from [OpenFreeMap](https://openfreemap.org), which then sees your IP address and the area you look at. If it fails, the plain map stays. Browsers without WebGL2 get a simpler 2D map from the same local files.
+The app starts from its own files. From zoom level 5 on, the browser loads streets and buildings from [OpenFreeMap](https://openfreemap.org), which then sees its IP address and the area it looks at. If they do not arrive, the plain map stays. Browsers without WebGL2 get a simpler 2D map from the same local files.
 
 ## Commands
 
@@ -75,7 +56,7 @@ By default the app contacts no one but its own origin. The **Street map** box lo
 | `npm run test:e2e` | Browser tests on desktop and phone sizes. Run `npx playwright install chromium` first or set `CHROME_PATH`. |
 | `npm run check:release` | Looks for real brand names outside the open data, private paths, secrets and unknown licences |
 | `npm run validate` | All of the above |
-| `npm run generate:demo`, `generate:land` | Rebuild the bundled data |
+| `npm run generate:land` | Rebuild the plain world map |
 
 See [CONTRIBUTING.md](CONTRIBUTING.md), [the release inventory](docs/release-inventory.md) and [the direction](docs/direction.md).
 

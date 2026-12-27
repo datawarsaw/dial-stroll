@@ -75,6 +75,7 @@ export function AtlasMap(props: AtlasMapProps) {
       addLayers(map, latest.current)
       pushData(map, latest.current)
       tilt(map, latest.current.relief)
+      if (latest.current.relief) map.setPitch(28)
       addStreets()
     })
     // The streets are asked for on the first close look. Without them the map is plain and still works.
@@ -87,7 +88,13 @@ export function AtlasMap(props: AtlasMapProps) {
         map.addSource('streets', { type: 'vector', tiles: tiles.tiles, maxzoom: tiles.maxzoom, attribution: tiles.attribution })
         for (const layer of streetLayers()) map.addLayer(layer, map.getLayer('borders') && layer.type !== 'symbol' && layer.type !== 'fill-extrusion' ? 'borders' : 'area-fill')
         tilt(map, latest.current.relief)
-      }).catch(() => { asked = false })
+        // On a small map the credit is read once and then folds into its button. It would cover the stops.
+        setTimeout(() => {
+          const credit = map.getContainer().querySelector('.maplibregl-ctrl-attrib.maplibregl-compact-show')
+          credit?.classList.remove('maplibregl-compact-show')
+          credit?.removeAttribute('open')
+        }, 5000)
+      }).catch(() => { setTimeout(() => { asked = false }, 30_000) })
     }
     map.on('zoom', addStreets)
     map.on('moveend', () => latest.current.onZoom(map.getZoom()))

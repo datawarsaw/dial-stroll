@@ -41,4 +41,10 @@ Both gains were seen in these tests and fell below the threshold, so the score w
 
 **Changes** matches by ID. A place whose ID is gone is still the same place when the same brand is within 150 m of it. A place that keeps its ID and changes brand counts as removed for one and added for the other. A shift over 150 m between two exact points is a move. The app warns when a brand loses more than half of its places, which is more often an incomplete file.
 
-**Density** counts the filtered places per H3 cell. From resolution 5 on, city-level points are left out.
+**Relief** counts the filtered places per H3 cell. A column's height and colour follow the square root of that count, so that small groups stay visible, compared with the fullest cell at the same zoom, so heights at two zoom levels cannot be compared. Columns are drawn narrower than their cells.
+
+**Rings** on the map group shops that would overlap on the screen. A ring grows with the count, up to a limit. The arc of a brand compares it with the largest brand in that group.
+
+**Unrolled** lays a street along the suggested order of its shops, with straight-line distances between them. Doors within 14 m share one spot. It is not the length of the street itself.
+
+**Resolution.** From resolution 5 on, city-level points are left out.
