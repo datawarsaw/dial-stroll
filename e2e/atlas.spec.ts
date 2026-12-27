@@ -190,6 +190,9 @@ test('without WebGL2 a simple map takes over and every view still works', async 
       return /webgl/.test(kind) ? null : (real as (...all: unknown[]) => unknown).call(this, kind, ...rest)
     } as typeof real
   })
+  await page.goto('/case-study.html')
+  await page.locator('[data-step=relief]').evaluate((el) => scrollTo(0, scrollY + el.getBoundingClientRect().top - innerHeight / 2))
+  await expect(page.getByText('a darker cell stands for a taller one')).toBeVisible()
   await page.goto('about:blank')
   await page.goto('/')
   const map = page.getByTestId('flat-map')
@@ -313,7 +316,7 @@ test('overlap says whether the pair stands side by side more than chance', async
 })
 
 test('case study: the stricter rule leaves fewer findings, and the keyboard can pick a pair', async ({ page }) => {
-  await page.goto('/case-study.html')
+  await page.goto('/next-door.html')
   await expect(page.getByTestId('test-free').locator('.pairs li')).toHaveCount(6, { timeout: 30_000 })
   const findings = (id: string) => page.getByTestId(id).locator('.pairs .more, .pairs .less').filter({ hasText: 'often' }).count()
   const naive = await findings('test-free')
@@ -378,7 +381,29 @@ test('streets are asked for on a close look, and the map does without them', asy
 
 test('the case study is one click away, and back', async ({ page }) => {
   await page.getByRole('link', { name: 'Case study' }).click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('One dataset, three maps')
+  await page.getByRole('link', { name: 'Next door', exact: true }).click()
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Next door by choice, or by chance?')
-  await page.getByRole('link', { name: 'Open the atlas' }).click()
+  await page.getByRole('link', { name: 'Atlas', exact: true }).click()
   await expect(page.getByTestId('shown')).toBeVisible()
+})
+
+test('the picture in the case study follows the text and leaves the page free to scroll', async ({ page }) => {
+  await page.goto('/case-study.html')
+  const stage = page.locator('.walkthrough .stage')
+  await expect(stage).toHaveAttribute('data-way', 'dots')
+  for (const [step, way] of [['rings', 'rings'], ['rings-close', 'rings'], ['relief', 'relief'], ['relief-close', 'relief'], ['unrolled', 'unrolled'], ['dots', 'dots']]) {
+    await page.locator(`[data-step=${step}]`).evaluate((el) => scrollTo(0, scrollY + el.getBoundingClientRect().top - innerHeight / 2))
+    await expect(stage).toHaveAttribute('data-way', way)
+    await expect(page.locator('[aria-current=step]')).toHaveAttribute('data-step', step)
+  }
+  // The wheel over the map moves the page, and the map keeps its zoom.
+  await settle(page)
+  const before = await page.evaluate(() => ({ y: scrollY, zoom: window.atlasMap.getZoom() }))
+  const box = (await stage.boundingBox())!
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  await page.mouse.wheel(0, 200)
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(before.y + 100)
+  expect(await page.evaluate(() => window.atlasMap.getZoom())).toBeCloseTo(before.zoom, 3)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
 })

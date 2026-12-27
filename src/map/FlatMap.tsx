@@ -146,7 +146,7 @@ export function FlatMap(props: AtlasMapProps) {
       if (view.zoom >= ALSO_ZOOM) { put(alsoId(monogram(place.brand), place.id.startsWith('overture:')), ...at, () => props.onPlaces([place])); continue }
       c.beginPath()
       c.arc(...at, 2.5, 0, 2 * Math.PI)
-      c.fillStyle = MUTED
+      c.fillStyle = props.still ? STEEL : MUTED
       c.fill()
     }
 

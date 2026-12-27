@@ -42,13 +42,13 @@ b, dd, td { font-variant-numeric: tabular-nums; }
 .unrolled header p { max-inline-size: 42rem; }
 .unrolled .segmented button { padding-inline: .9rem; }
 .unrolled .track { position: relative; display: block; margin-inline: .9rem 3.5rem; }
-.ruler, .unrolled li > button { display: grid; grid-template-columns: 13rem minmax(0, 1fr); align-items: center; inline-size: 100%; }
+.ruler, .unrolled li > :is(button, div) { display: grid; grid-template-columns: 13rem minmax(0, 1fr); align-items: center; inline-size: 100%; }
 .ruler { position: sticky; inset-block-start: -5.25rem; background: #fff; z-index: 1; border-block-end: 1px solid var(--line); block-size: 1.75rem; }
 .ruler .track { block-size: 100%; }
 .ruler i { position: absolute; inset-block: 1.2rem 0; border-inline-start: 1px solid var(--edge); font-style: normal; font-size: .75rem; color: var(--soft); white-space: nowrap; }
 .ruler i { line-height: 0; text-indent: -.1rem; padding-inline-start: .25rem; }
 .unrolled li { border-block-end: 1px solid var(--wash); }
-.unrolled li > button { min-block-size: 2.4rem; }
+.unrolled li > :is(button, div) { min-block-size: 2.4rem; }
 .unrolled li > button:hover { background: var(--wash); }
 .unrolled .who { display: grid; line-height: 1.2; }
 .unrolled .who strong { font-size: .9375rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -252,7 +252,7 @@ dialog footer { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; border-block-
   .modes button { padding: .35rem .65rem; min-block-size: 2.25rem; align-content: center; }
   .modes small { display: none; }
   .unrolled { padding: 3.5rem .8rem 2rem; }
-  .ruler, .unrolled li > button { grid-template-columns: 7.5rem minmax(0, 1fr); }
+  .ruler, .unrolled li > :is(button, div) { grid-template-columns: 7.5rem minmax(0, 1fr); }
   .ruler { inset-block-start: -3.5rem; }
   .unrolled .track { margin-inline-end: 3rem; }
   nav { padding-inline: .4rem; }

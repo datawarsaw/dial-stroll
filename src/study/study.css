@@ -6,8 +6,8 @@
 .study .mark { margin: 0; }
 .study .logo { font-size: 1.375rem; font-stretch: 125%; font-weight: 800; letter-spacing: -.01em; }
 .study .logo span { font-weight: 350; }
-.study main { max-inline-size: 44rem; margin-inline: auto; padding: 3.5rem 1.25rem 5rem; font-size: 1.0625rem; line-height: 1.6; }
-.study main > p { margin-block-end: 1rem; max-inline-size: 38rem; }
+.study main:not(:has(.column)), .column { max-inline-size: 44rem; margin-inline: auto; padding: 3.5rem 1.25rem 5rem; font-size: 1.0625rem; line-height: 1.6; }
+.study main > p, .column > p { margin-block-end: 1rem; max-inline-size: 38rem; }
 .study h1 { font-size: clamp(2.25rem, 7vw, 3.75rem); line-height: 1; font-weight: 800; font-stretch: 118%; letter-spacing: -.02em; text-wrap: balance; margin-block-end: 1.5rem; }
 .study .intro { font-size: 1.25rem; line-height: 1.45; }
 .study h2 { font-size: 1.5rem; font-stretch: 112%; line-height: 1.2; margin-block: 2.75rem .75rem; }
@@ -71,4 +71,48 @@
   .read small { margin-inline-start: auto; }
   .deals text { font-size: 20px; }
   .deals text.real { font-size: 22px; }
+}
+
+.study .top nav { all: unset; display: flex; gap: 1.25rem; font-size: .9375rem; }
+.study .top nav a { min-block-size: 2rem; display: inline-flex; align-items: center; text-underline-offset: 4px; text-decoration-color: color-mix(in oklab, #fff 45%, var(--ink)); }
+.study .top nav a[aria-current] { font-weight: 700; text-decoration-color: #fff; text-decoration-thickness: 2px; }
+
+/* The tour: one picture that stays while the text goes by. */
+.column:first-child { padding-block-end: 2.5rem; }
+.walkthrough { display: grid; grid-template-columns: minmax(20rem, 26rem) minmax(0, 1fr); border-block: 1px solid var(--line); }
+.walkthrough .stage { grid-area: 1 / 2; position: sticky; inset-block-start: 0; block-size: 100dvh; overflow: hidden; }
+.walkthrough .still { position: absolute; inset: 0; pointer-events: none; }
+.walkthrough .still .maplibregl-ctrl { pointer-events: auto; }
+.walkthrough .still button[aria-label^=Zoom] { display: none; }
+/* Out of sight but not gone, so that the map keeps its size and its place. */
+.walkthrough .still[hidden] { display: block; visibility: hidden; }
+.walkthrough .unrolled { padding-block-start: 1.75rem; overflow: hidden; }
+.walkthrough .ruler { inset-block-start: -1.75rem; }
+.walkthrough .legend { inset-block-end: 1rem; inline-size: fit-content; }
+.walkthrough > ol { grid-area: 1 / 1; padding-block: 12vh 30vh; }
+.walkthrough > ol > li { min-block-size: 78vh; padding: 1rem 1.75rem 1rem max(1.25rem, 4vw); display: flex; align-items: center; }
+.walkthrough > ol > li > div { display: grid; gap: .8rem; line-height: 1.55; font-size: 1.0625rem; }
+.walkthrough > ol h2 { margin: 0; }
+.walkthrough > ol a { color: var(--steel); text-underline-offset: 3px; justify-self: start; }
+.hides { border-block-start: 1px solid var(--line); padding-block-start: .8rem; color: var(--soft); font-size: 1rem; }
+.hides strong { color: var(--ink); }
+.choose { inline-size: 100%; border-collapse: collapse; line-height: 1.4; font-size: 1rem; }
+.choose :is(th, td) { text-align: start; padding: .7rem 1rem .7rem 0; border-block-end: 1px solid var(--line); vertical-align: top; }
+.choose thead th { font-weight: 600; color: var(--soft); font-size: .9375rem; }
+.choose tbody th { font-weight: 700; }
+
+@media (max-width: 820px) {
+  .study .top { flex-wrap: nowrap; padding-inline: .9rem; gap: .75rem; }
+  .study .top :is(.logo, nav a) { white-space: nowrap; }
+  .study .top .logo { font-size: 1.125rem; }
+  .study .top nav { gap: .9rem; }
+  .walkthrough .unrolled :is(.ruler, li > div) { grid-template-columns: 6.25rem minmax(0, 1fr); }
+  .walkthrough { grid-template-columns: minmax(0, 1fr); }
+  .walkthrough .stage { grid-area: auto; block-size: 50dvh; z-index: 1; border-block-end: 1px solid var(--line); }
+  .walkthrough > ol { grid-area: auto; padding-block: 1.5rem 12vh; }
+  .walkthrough > ol > li { min-block-size: 62vh; padding: 1.25rem; align-items: start; }
+  .walkthrough .legend { inset: auto auto .4rem .4rem; padding: .3rem; }
+  .walkthrough .unrolled { padding: .9rem .8rem; }
+  .walkthrough .unrolled header { margin-block-end: .4rem; }
+  .walkthrough .unrolled header p { display: none; }
 }

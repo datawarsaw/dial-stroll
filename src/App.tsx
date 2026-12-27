@@ -3,7 +3,7 @@ import { buildAffinity, closestBrand } from './core/affinity.ts'
 import { compareSnapshots } from './core/changes.ts'
 import { buildCities, fold, type City } from './core/cities.ts'
 import { assignPositions } from './core/dial.ts'
-import { bounds, centre, circleRing, distanceKm } from './core/geo.ts'
+import { bounds, centre, circleRing } from './core/geo.ts'
 import { importTable, readTable, tableMapping } from './core/importer.ts'
 import { alongside, buildStreets, groupStops, STREET_BRANDS, streetMatches, walk } from './core/streets.ts'
 import { reportSite } from './core/scenario.ts'
@@ -12,6 +12,7 @@ import { findWhitespace, testRanking, type Candidate } from './core/whitespace.t
 import { AtlasMap, type Camera, type Mark } from './map/AtlasMap.tsx'
 import { FlatMap } from './map/FlatMap.tsx'
 import { densityCells, resolutionForZoom } from './map/density.ts'
+import { mapLabels } from './map/labels.ts'
 import { dialId, pinId } from './map/icons.ts'
 import { AboutDialog } from './ui/AboutDialog.tsx'
 import { Mark as LogoMark } from './ui/Logo.tsx'
@@ -244,12 +245,7 @@ function Workspace({ current }: { current: Dataset }) {
   const allMarks = useMemo((): Mark[] => (stops.length ? stops.map(({ label, places }, i) => ({
     ref: `stop:${i}`, at: places[0].at, icon: pinId(label, places.some((p) => p.brand === focus), false), rank: i, always: true,
   })) : marks), [stops, marks, focus])
-  const labels = useMemo(() => {
-    const cities = [...allCities].sort((a, b) => b.places.length - a.places.length)
-    // Brands write one city as Warsaw and Warszawa. The name most of them use stands for both.
-    const named = cities.filter((c, i) => !cities.slice(0, i).some((other) => distanceKm(other.at, c.at) < 30))
-    return [...named.map((c) => ({ label: c.label, at: c.at, rank: -c.places.length, street: false })), ...allStreets.map((s) => ({ label: s.label, at: s.at, rank: -s.places.length, street: true }))]
-  }, [allCities, allStreets])
+  const labels = useMemo(() => mapLabels(allCities, allStreets), [allCities, allStreets])
 
   const showAlso = (on: boolean) => {
     setNotice('')

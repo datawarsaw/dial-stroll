@@ -30,6 +30,8 @@ export interface AtlasMapProps {
   /** A new object moves the camera once. */
   camera: Camera | null
   placing: boolean
+  /** A picture inside a page: it takes no gesture and no key, so that the page can scroll. */
+  still?: boolean
   onPlaces: (places: Place[]) => void
   onMark: (ref: string) => void
   onGround: (at: LngLat) => void
@@ -52,7 +54,7 @@ export function AtlasMap(props: AtlasMapProps) {
     try {
       map = new MapLibre({
         container: container.current!, style: worldStyle(), center: [12, 30], zoom: container.current!.clientWidth > 700 ? 2.1 : 1.1,
-        attributionControl: false, maxZoom: 18, minZoom: 0.6, dragRotate: false, pitchWithRotate: false, fadeDuration: REDUCED.matches ? 0 : 250,
+        attributionControl: false, maxZoom: 18, minZoom: 0.6, interactive: !latest.current.still, dragRotate: false, pitchWithRotate: false, fadeDuration: REDUCED.matches ? 0 : 250,
       })
     } catch (error) {
       if (!(error instanceof GPUInitializationError)) throw error
@@ -61,7 +63,7 @@ export function AtlasMap(props: AtlasMapProps) {
     }
     mapRef.current = map
     map.touchZoomRotate.disableRotation()
-    map.addControl(new NavigationControl({ showCompass: false }), 'top-right')
+    if (!latest.current.still) map.addControl(new NavigationControl({ showCompass: false }), 'top-right')
     // On a phone the credit goes to the free corner, clear of the legend and its street map switch.
     const narrow = container.current!.clientWidth < 700
     map.addControl(new AttributionControl({ compact: narrow }), narrow ? 'top-left' : 'bottom-right')
@@ -165,8 +167,7 @@ export function AtlasMap(props: AtlasMapProps) {
     const map = mapRef.current
     if (!map?.getSource('places')) return
     tilt(map, relief)
-    // A whole globe is only tipped a little, or its far side takes over.
-    map.easeTo({ pitch: relief ? (map.getZoom() < 3.5 ? 28 : 52) : 0, duration: REDUCED.matches ? 0 : 900 })
+    map.easeTo({ pitch: pitchFor(relief, map.getZoom()), duration: REDUCED.matches ? 0 : 900 })
   }, [relief])
 
   useEffect(() => {
@@ -176,11 +177,14 @@ export function AtlasMap(props: AtlasMapProps) {
     // The layout may have changed in the same step, and the fit needs the new size.
     map.resize()
     if ('box' in camera) map.fitBounds(camera.box, { padding: map.getContainer().clientWidth < 700 ? { top: 45, bottom: 85, left: 50, right: 60 } : 60, maxZoom: camera.maxZoom ?? 13, pitch: map.getPitch(), duration })
-    else map.flyTo({ center: camera.at, zoom: camera.zoom, offset: [0, camera.low ? map.getContainer().clientHeight * 0.26 : 0], duration })
+    else map.flyTo({ center: camera.at, zoom: camera.zoom, pitch: pitchFor(latest.current.relief, camera.zoom), offset: [0, camera.low ? map.getContainer().clientHeight * 0.26 : 0], duration })
   }, [camera])
 
   return <div ref={container} className={props.placing ? 'map placing' : 'map'} data-testid="map" />
 }
+
+/** A whole globe is only tipped a little, or its far side takes over. */
+const pitchFor = (relief: boolean, zoom: number) => (!relief ? 0 : zoom < 3.5 ? 28 : 52)
 
 const PIN_ZOOM = 7
 const CLICKABLE = ['fixed', 'marks', 'pins', 'pins-far', 'clusters', 'also', 'columns']
@@ -201,7 +205,7 @@ function removeLayers(map: MapLibre): void {
   for (const id of SOURCES) if (map.getSource(id)) map.removeSource(id)
 }
 
-function addLayers(map: MapLibre, { dialSize, slots, focus }: AtlasMapProps): void {
+function addLayers(map: MapLibre, { dialSize, slots, focus, still }: AtlasMapProps): void {
   const empty = collection([])
   const positions = Array.from({ length: dialSize }, (_, i) => i)
   map.addSource('areas', { type: 'geojson', data: empty })
@@ -232,7 +236,7 @@ function addLayers(map: MapLibre, { dialSize, slots, focus }: AtlasMapProps): vo
   map.addLayer({ id: 'labels-street', type: 'symbol', source: 'labels', minzoom: 11, maxzoom: 15.5, filter: ['get', 'street'], layout: { ...label, 'text-size': 14, 'text-radial-offset': 2.4, 'text-padding': 4 }, paint: { ...ink, 'text-color': LOOK.ink } })
   map.addLayer({
     id: 'also-far', type: 'circle', source: 'also', maxzoom: ALSO_ZOOM,
-    paint: { 'circle-radius': 2.5, 'circle-color': MUTED, 'circle-stroke-color': '#fff', 'circle-stroke-width': 0.8 },
+    paint: { 'circle-radius': still ? 3 : 2.5, 'circle-color': still ? LOOK.steel : MUTED, 'circle-stroke-color': '#fff', 'circle-stroke-width': 0.8 },
   })
   map.addLayer({ id: 'also', type: 'symbol', source: 'also', minzoom: ALSO_ZOOM, layout: { 'icon-image': ['get', 'icon'], 'icon-allow-overlap': true } })
   const focusSlot = slots.get(focus) ?? -1

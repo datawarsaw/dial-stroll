@@ -1,10 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import type { Chance } from '../core/colocation.ts'
-import { importTable, readTable, tableMapping } from '../core/importer.ts'
 import { isApproximate } from '../core/geo.ts'
 import type { Place } from '../core/types.ts'
 import { DEALS, useColocation } from '../ui/useColocation.ts'
-import { Mark } from '../ui/Logo.tsx'
+import { StudyHeader } from './Chapters.tsx'
+import { usePlaces } from './usePlaces.ts'
 import { DealChart, PairChart } from './PairChart.tsx'
 import { list, pairName, summary, verdicts } from './words.ts'
 
@@ -35,17 +35,10 @@ function Test({ places, chance, radius, chosen, onChoose }: { places: Place[]; c
 }
 
 export function Study() {
-  const [places, setPlaces] = useState<Place[] | null>(null)
-  const [failure, setFailure] = useState('')
+  const { places, failure } = usePlaces()
   const [chance, setChance] = useState<Chance>('free')
   const [radius, setRadius] = useState(150)
   const [chosen, setChosen] = useState(0)
-  useEffect(() => {
-    fetch(new URL('data/watches.geojson', document.baseURI))
-      .then((r) => { if (!r.ok) throw new Error(`The data did not load (status ${r.status}).`); return r.text() })
-      .then((text) => { const table = readTable('watches.geojson', text); setPlaces(importTable(table, tableMapping(table)).places) })
-      .catch((e: Error) => setFailure(e.message))
-  }, [])
   // The story below quotes the three tests at the main distance, whatever the reader has set above.
   const free = useColocation(places, 0.15, 'free').result
   const apart = useColocation(places, 0.15, 'apart').result
@@ -65,7 +58,7 @@ export function Study() {
   const brands = [...new Set(exact.map((p) => p.brand))].sort()
   return (
     <>
-      <header className="top"><a className="home" href="./"><Mark size={24} /><span className="logo">Dial <span>Stroll</span></span></a><a href="./">Open the atlas</a></header>
+      <StudyHeader here="Next door" />
       <main>
         <h1>Next door by choice, or by chance?</h1>
         <p className="intro">Luxury watch shops crowd onto the same few streets. Some brands seem to turn up side by side again and again. This page tests whether they really do, and shows how easily the test can fool you.</p>

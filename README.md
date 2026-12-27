@@ -29,13 +29,15 @@ Open the address it prints. It opens with real shops of four brands from an open
 | --- | --- |
 | Explore | Which streets hold the most brands, and who is missing? Open one for its shops in a suggested order, and save the stops as GPX for a phone. The numbers in the list are the numbers on the map. |
 | White space | Which streets or cities have your competitors but not you, and does that say anything about your brand? |
-| Overlap | Which brands are neighbours, and is that more than chance? The [case study](case-study.html) explains the test and how it can mislead. |
+| Overlap | Which brands are neighbours, and is that more than chance? [Next door](next-door.html) explains the test and how it can mislead. |
 | New site | What stands within a radius of a point, and which of your current cities is it like? |
 | Changes | What was added, removed or moved between two snapshots? |
 
 **The ring.** Each brand keeps one fixed position on a ring, like an hour on a watch. A thick arc means listed, a thin line means not listed, and red is your brand. You can see who is missing without learning a colour per brand. Past 24 brands, the smallest share the last position, and yours always has its own.
 
 **Three ways to see the same shops.** *Rings* show who is where: the ring grows with the number of shops, and a brand's arc is thicker the more shops it has. *Relief* shows how many, as columns on a tilted map that split as you zoom in. *Unrolled* shows how close: every street pulled straight and drawn to one scale.
+
+The [case study](case-study.html) walks through all three and says what each one hides.
 
 **The ranking comes with a test.** White space puts streets or cities with the most competitors first, then checks how well that order fits your brand: for some chains it says a lot, for others almost nothing. [How it works](docs/method.md), and why there is no smarter score.
 
