@@ -415,13 +415,13 @@ test('overlap says whether the pair stands side by side more than chance', async
 
 test('case study: the stricter rule leaves fewer findings, and the keyboard can pick a pair', async ({ page }) => {
   await page.goto('/case-study.html')
-  await expect(page.getByTestId('test-free').getByRole('listitem')).toHaveCount(6, { timeout: 30_000 })
+  await expect(page.getByTestId('test-free').locator('.pairs li')).toHaveCount(6, { timeout: 30_000 })
   const findings = (id: string) => page.getByTestId(id).locator('.pairs .more, .pairs .less').filter({ hasText: 'often' }).count()
   const naive = await findings('test-free')
   await page.getByLabel('The same, but brands avoid themselves').check()
-  await expect(page.getByTestId('test-apart').getByRole('listitem')).toHaveCount(6, { timeout: 30_000 })
+  await expect(page.getByTestId('test-apart').locator('.pairs li')).toHaveCount(6, { timeout: 30_000 })
   expect(await findings('test-apart')).toBeLessThan(naive)
-  const third = page.getByTestId('test-apart').getByRole('listitem').nth(2).getByRole('button')
+  const third = page.getByTestId('test-apart').locator('.pairs li').nth(2).getByRole('button')
   await third.press('Enter')
   await expect(third).toHaveAttribute('aria-pressed', 'true')
   await expect(page.getByRole('heading', { name: 'What this does not show' })).toBeVisible()
