@@ -64,7 +64,7 @@ function Stage({ places, way, close }: { places: Place[]; way: Way; close: boole
     const narrow = innerWidth <= 820
     // Rings go close enough for shops to stand alone. Columns need more ground around them, and room above.
     if (close) return { at: target, zoom: relief ? (narrow ? 14 : 14.8) : narrow ? 15.2 : 16 }
-    return { at: [12, 30] as LngLat, zoom: narrow ? (relief ? 0.6 : 1.1) : 2 }
+    return { at: [12, 30] as LngLat, zoom: narrow ? (relief ? 0.9 : 1.1) : 2 }
   }, [target, close, relief])
   const MapView = simple ? FlatMap : AtlasMap
   return (

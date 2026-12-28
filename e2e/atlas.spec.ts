@@ -201,6 +201,7 @@ test('without WebGL2 a simple map takes over and every view still works', async 
   const picture = () => page.locator('canvas').evaluate((c: HTMLCanvasElement) => c.toDataURL())
   // The land and its borders are drawn, not just the places on an empty sea.
   const share = (colour: string) => page.locator('canvas').evaluate((c: HTMLCanvasElement, wanted) => {
+    if (!c.width || !c.height) return 0
     const { data } = c.getContext('2d')!.getImageData(0, 0, c.width, c.height)
     let hits = 0
     for (let i = 0; i < data.length; i += 4) if (`${data[i]},${data[i + 1]},${data[i + 2]}` === wanted) hits += 1
@@ -376,7 +377,7 @@ test('streets are asked for on a close look, and the map does without them', asy
   for (const zoom of [13, 14, 13]) await page.evaluate((z) => window.atlasMap.jumpTo({ zoom: z }), zoom)
   await settle(page)
   expect(outside.filter((x) => x === 'failed')).toHaveLength(1)
-  problems = problems.filter((p) => !/ERR_FAILED|Failed to load resource/.test(p))
+  problems = problems.filter((p) => !/ERR_FAILED|Failed to load resource|Cross-Origin Request Blocked/.test(p))
 })
 
 test('the case study is one click away, and back', async ({ page }) => {
@@ -397,7 +398,8 @@ test('the picture in the case study follows the text and leaves the page free to
     await expect(stage).toHaveAttribute('data-way', way)
     await expect(page.locator('[aria-current=step]')).toHaveAttribute('data-step', step)
   }
-  // The wheel over the map moves the page, and the map keeps its zoom.
+  // The wheel over the map moves the page, and the map keeps its zoom. A test cannot turn a wheel on an iPhone.
+  if (test.info().project.name === 'iphone') return
   await settle(page)
   const before = await page.evaluate(() => ({ y: scrollY, zoom: window.atlasMap.getZoom() }))
   const box = (await stage.boundingBox())!

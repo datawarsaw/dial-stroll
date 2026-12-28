@@ -196,9 +196,11 @@ function tilt(map: MapLibre, relief: boolean): void {
   if (map.getLayer('s-tower')) map.setLayoutProperty('s-tower', 'visibility', relief ? 'visible' : 'none')
 }
 
-/** Column height in metres that looks the same at every zoom: about 150 pixels for the tallest. */
-const TALL = 150 * 78271
-const columnHeight = ['interpolate', ['exponential', 0.5], ['zoom'], 0, ['*', ['get', 'level'], TALL], 20, ['*', ['get', 'level'], TALL / 2 ** 20]] as never
+/** Column height in metres that looks the same at every zoom: about this many pixels for the tallest. */
+function columnHeight(pixels: number) {
+  const tall = pixels * 78271
+  return ['interpolate', ['exponential', 0.5], ['zoom'], 0, ['*', ['get', 'level'], tall], 20, ['*', ['get', 'level'], tall / 2 ** 20]] as never
+}
 
 function removeLayers(map: MapLibre): void {
   for (const id of OURS) if (map.getLayer(id)) map.removeLayer(id)
@@ -226,7 +228,9 @@ function addLayers(map: MapLibre, { dialSize, slots, focus, still }: AtlasMapPro
     id: 'columns', type: 'fill-extrusion', source: 'areas', filter: ['==', ['get', 'kind'], 'cell'],
     paint: {
       'fill-extrusion-color': ['interpolate', ['linear'], ['get', 'level'], 0, LOOK.faint, 0.45, LOOK.steel, 1, LOOK.ink] as never,
-      'fill-extrusion-height': columnHeight, 'fill-extrusion-opacity': 0.92,
+      // On a phone a taller one would stand behind the switch above the map.
+      'fill-extrusion-height': columnHeight(map.getContainer().clientWidth < 700 ? 85 : 150),
+      'fill-extrusion-opacity': 0.92,
     },
   })
   const label = { 'text-field': ['get', 'label'] as never, 'text-font': ['Archivo Variable', 'Arial'], 'text-variable-anchor': ['bottom', 'top', 'left', 'right'] as never, 'symbol-sort-key': ['get', 'rank'] as never }
