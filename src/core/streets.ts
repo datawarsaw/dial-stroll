@@ -1,8 +1,8 @@
 /**
  * Streets: places that stand close together, with at least three brands among them.
  *
- * Luxury brands do not choose a city so much as an address. In the watch data this project
- * began with, three shops in four have another brand within 250 m. A city average hides that.
+ * Luxury brands do not choose a city so much as an address. In the open data shipped
+ * here, more than half of the shops have another brand within 250 m. A city average hides that.
  *
  * A street here is a chain of places, each within 150 m of the next. A mall counts as one.
  * The name comes from the addresses, so it is only as good as they are.

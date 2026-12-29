@@ -6,7 +6,7 @@ An open atlas of the streets where luxury watches are sold. It finds the watch s
 
 Watch brands seek each other's company, so the street says more than the city. The same views also work city by city.
 
-It runs in the browser. There is no server, no account and no key, and your file is never uploaded.
+It runs in the browser. There is no server, no account and no key.
 
 > Early version. Not affiliated with any watch brand.
 
@@ -21,7 +21,7 @@ npm ci
 npm run dev
 ```
 
-Open the address it prints. It opens with real shops of four brands from an open list, [described here](docs/data.md).
+Open the address it prints. It opens with real shops of four brands from an open list, [described here](docs/data.md). It is also online at [stroll.wds.quest](https://stroll.wds.quest).
 
 ## What it does
 
@@ -64,4 +64,4 @@ See [CONTRIBUTING.md](CONTRIBUTING.md), [the release inventory](docs/release-inv
 
 ## Licence
 
-Code under [Apache-2.0](LICENSE). Data in `public/data` under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). [Details](NOTICE).
+Code under [Apache-2.0](LICENSE). The shop lists in `public/data` are under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/), except `reported.geojson` from Overture Maps, which is under [CDLA-Permissive-2.0](public/data/CDLA-Permissive-2.0.txt). [Details](NOTICE).

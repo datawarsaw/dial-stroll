@@ -2,7 +2,7 @@
 
 **Aim.** The open atlas of the streets where luxury watches are sold: for collectors who want to walk them, and for people in the trade who want to know who stands next to whom.
 
-**Why streets.** On a private list of 2,798 watch shops of 15 brands, 74% have another brand within 250 m. A city-level map hides exactly that.
+**Why streets.** Of the 1,220 shops of four brands in this atlas, 55% have another of these brands within 250 m. A city-level map hides exactly that.
 
 **What already exists** (searched on 24 December 2026)
 
@@ -36,7 +36,7 @@ Each step has a test that decides whether it was worth it.
 
 6. **Case studies.** Pages that each answer one spatial question on this data, run in the reader's browser and show where the method can mislead. The first asks whether brands stand side by side by choice. *Test: a reader who knows statistics finds no claim that the data does not carry.*
 
-A smarter gap score was tried and dropped on 24 December 2026: it gained 0.01 to 0.02 AUC, under the bar of 0.03 set beforehand.
+A smarter gap score was tried and dropped on 24 December 2026: it gained 0.018 AUC, under the bar of 0.03 set beforehand.
 
 ## Not planned
 
