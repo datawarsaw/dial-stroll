@@ -147,6 +147,7 @@ export function ThreeMaps() {
           <h2>A picture suggests. Then test it.</h2>
           <p>On all three maps the same brands seem to stand side by side. That can be a pattern, or just what crowded streets do. The next chapter shuffles the names on the doors to find out.</p>
           <p><a className="button" href="./next-door.html">Next door by choice, or by chance?</a></p>
+          <p>The code, the data and the method are open: <a href="https://github.com/datawarsaw/dial-stroll" target="_blank" rel="noreferrer noopener">see the project on GitHub</a>.</p>
         </div>
       </main>
     </>

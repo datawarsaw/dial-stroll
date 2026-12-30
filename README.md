@@ -1,6 +1,8 @@
 # Dial Stroll
 
-**Walk the world's watch streets.**
+**Walk the world's watch streets.** [Open the atlas](https://stroll.wds.quest) or [read the case study](https://stroll.wds.quest/case-study).
+
+[![The same shops as rings, as columns and as streets pulled straight](public/share-study.jpg)](https://stroll.wds.quest/case-study)
 
 An open atlas of the streets where luxury watches are sold. It finds the watch streets by itself from a list of shops, shows which brands stand on each one and which are missing, and suggests an order to visit them.
 
@@ -8,9 +10,7 @@ Watch brands seek each other's company, so the street says more than the city. T
 
 It runs in the browser. There is no server, no account and no key.
 
-> Early version. Not affiliated with any watch brand.
-
-It is a partial atlas, not a complete dealer directory. [What else exists and how this differs](docs/direction.md).
+Not affiliated with any watch brand. It is a partial atlas, not a complete dealer directory. [What else exists and how this differs](docs/direction.md).
 
 ## Run it
 
@@ -21,7 +21,7 @@ npm ci
 npm run dev
 ```
 
-Open the address it prints. It opens with real shops of four brands from an open list, [described here](docs/data.md). It is also online at [stroll.wds.quest](https://stroll.wds.quest).
+Open the address it prints. It opens with real shops of four brands from an open list, [described here](docs/data.md).
 
 ## What it does
 
@@ -29,7 +29,7 @@ Open the address it prints. It opens with real shops of four brands from an open
 | --- | --- |
 | Explore | Which streets hold the most brands, and who is missing? Open one for its shops in a suggested order, and save the stops as GPX for a phone. The numbers in the list are the numbers on the map. |
 | White space | Which streets or cities have your competitors but not you, and does that say anything about your brand? |
-| Overlap | Which brands are neighbours, and is that more than chance? [Next door](next-door.html) explains the test and how it can mislead. |
+| Overlap | Which brands are neighbours, and is that more than chance? [Next door](https://stroll.wds.quest/next-door) explains the test and how it can mislead. |
 | New site | What stands within a radius of a point, and which of your current cities is it like? |
 | Changes | What was added, removed or moved between two snapshots? |
 
@@ -37,7 +37,7 @@ Open the address it prints. It opens with real shops of four brands from an open
 
 **Three ways to see the same shops.** *Rings* show who is where: the ring grows with the number of shops, and a brand's arc is thicker the more shops it has. *Relief* shows how many, as columns on a tilted map that split as you zoom in. *Unrolled* shows how close: every street pulled straight and drawn to one scale.
 
-The [case study](case-study.html) walks through all three and says what each one hides.
+The [case study](https://stroll.wds.quest/case-study) walks through all three and says what each one hides.
 
 **The ranking comes with a test.** White space puts streets or cities with the most competitors first, then checks how well that order fits your brand: for some chains it says a lot, for others almost nothing. [How it works](docs/method.md), and why there is no smarter score.
 

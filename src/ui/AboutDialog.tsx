@@ -14,6 +14,7 @@ export function AboutDialog({ onClose }: { onClose: () => void }) {
         <p>The world is Natural Earth. When you zoom in, your browser loads streets and buildings from OpenFreeMap, made from OpenStreetMap data.</p>
         <footer>
           <a href="./case-study.html">Read the case study</a>
+          <a href="https://github.com/datawarsaw/dial-stroll" target="_blank" rel="noreferrer noopener">See the code</a>
           {import.meta.env.PROD && <a href="./data/watches.geojson" download>Download the shops</a>}
           {import.meta.env.PROD && <a href="./third-party-licences.txt" target="_blank" rel="noreferrer">Licences of the parts</a>}
           {import.meta.env.PROD && <a href="./NOTICE.txt" target="_blank" rel="noreferrer">Credits and notice</a>}

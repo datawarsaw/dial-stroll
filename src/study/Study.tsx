@@ -113,7 +113,7 @@ export function Study() {
         </> : !failure && <p className="note">The first results are on their way.</p>}
 
         <h2>Check it yourself</h2>
-        <p>Nothing here is a stored picture. Your browser has just loaded <a href="./data/watches.geojson">the shops</a> and run the tests, with a fixed random seed so that everyone gets the same figures. The locations come from All the Places, under CC0.</p>
+        <p>Nothing here is a stored picture. Your browser has just loaded <a href="./data/watches.geojson">the shops</a> and run the tests, with a fixed random seed so that everyone gets the same figures. The locations come from All the Places, under CC0. The test itself is in <a href="https://github.com/datawarsaw/dial-stroll/blob/main/src/core/colocation.ts" target="_blank" rel="noreferrer noopener">the open code</a>.</p>
         <p><a className="button" href="./#view=overlap">See the pairs on the map</a></p>
       </main>
     </>

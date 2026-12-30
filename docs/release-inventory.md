@@ -24,7 +24,7 @@ Left out on purpose: store lists that may not be shared, logos and brand markers
 
 1. The name Dial Stroll was searched in TMview on 28 December 2026: no such mark in any register it covers. The nearest is the figurative STROLL of World Walks (WIPO 1709601) for guided tours and travel services, which also designates the EU. In the US, STROLL is registered for mobile software (searched on 25 December 2026). This is a search, not legal advice.
 2. The whole history was searched on 28 December 2026 for keys, passwords, private paths, contact details and lists that may not be shared. None were found.
-3. Decide where security reports go.
+3. Security reports go through private vulnerability reporting on GitHub.
 
 ## Licences
 

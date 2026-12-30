@@ -14,4 +14,4 @@ Run `npm run validate` before you open a pull request.
 4. **One outside host.** Only the street tiles come from elsewhere, and only after zooming in. The app must work without them.
 5. **Only data that may be shared.** Real shops live in `public/data` and nowhere else, and every source must allow reuse. State the source and the licence in the pull request. No logos, no contact details. Do not copy lists from brand websites or other shop finders. Unit tests use invented brands.
 
-Report a security problem privately to the maintainer, not in a public issue.
+Report a security problem [privately on GitHub](https://github.com/datawarsaw/dial-stroll/security/advisories/new), not in a public issue.
