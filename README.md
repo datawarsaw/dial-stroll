@@ -2,6 +2,8 @@
 
 **Walk the world's watch streets.** [Open the atlas](https://stroll.wds.quest) or [read the case study](https://stroll.wds.quest/case-study).
 
+A [Warsaw Digital Studio](https://wds.quest/dial-stroll/) project.
+
 [![The same shops as rings, as columns and as streets pulled straight](public/share-study.jpg)](https://stroll.wds.quest/case-study)
 
 An open atlas of the streets where luxury watches are sold. It finds the watch streets by itself from a list of shops, shows which brands stand on each one and which are missing, and suggests an order to visit them.
