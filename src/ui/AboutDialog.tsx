@@ -15,6 +15,7 @@ export function AboutDialog({ onClose }: { onClose: () => void }) {
         <footer>
           <a href="./case-study.html">Read the case study</a>
           <a href="https://github.com/datawarsaw/dial-stroll" target="_blank" rel="noreferrer noopener">See the code</a>
+          <a href="https://wds.quest/dial-stroll/" target="_blank" rel="noreferrer noopener">A Warsaw Digital Studio project</a>
           {import.meta.env.PROD && <a href="./data/watches.geojson" download>Download the shops</a>}
           {import.meta.env.PROD && <a href="./third-party-licences.txt" target="_blank" rel="noreferrer">Licences of the parts</a>}
           {import.meta.env.PROD && <a href="./NOTICE.txt" target="_blank" rel="noreferrer">Credits and notice</a>}
