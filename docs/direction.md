@@ -2,7 +2,7 @@
 
 **Aim.** The open atlas of the streets where luxury watches are sold: for collectors who want to walk them, and for people in the trade who want to know who stands next to whom.
 
-**Why streets.** Of the 1,220 shops of four brands in this atlas, 55% have another of these brands within 250 m. A city-level map hides exactly that.
+**Why streets.** Of the 1,255 shops of five brands in this atlas, 57% have another of these brands within 250 m. A city-level map hides exactly that.
 
 **What already exists** (searched on 24 December 2026)
 
@@ -29,7 +29,7 @@ We found nothing that measures and compares watch streets across the world. That
 Each step has a test that decides whether it was worth it.
 
 1. **First public release.** A name check in the trademark registers, a public repository, a public site. *Test: a stranger can say what each of the three map views is for.*
-2. **Open watch data.** The app now ships four brands under CC0, which give over 80 streets. Most leading brands have no open list. They need another source, or people who add shops with a source, date and licence per record. *Test: the ten best known watch streets appear with the right brands.*
+2. **Open watch data.** The app now ships five brands under CC0, which give over 90 streets. Most leading brands have no open list. They need another source, or people who add shops with a source, date and licence per record. *Test: the ten best known watch streets appear with the right brands.*
 3. **Boutique or dealer.** Tell a brand's own boutique from an authorised dealer, and group brands by owner on the ring. *Test: it changes the answer to who is missing on a real street.*
 4. **Streets over time.** Which streets gain brands and which lose them. *Test: known openings of one year are found.*
 5. **City guides.** One page per city with its streets and walks, ready to print or share. *Test: someone uses one on a trip.*

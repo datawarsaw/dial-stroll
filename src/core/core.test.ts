@@ -380,7 +380,7 @@ test('the open watch data is clean and carries no contact details', () => {
   assert.ok(places.length > 1000 && places.every((p) => p.city && p.country))
   assert.doesNotMatch(text, /phone|opening_hours|[\w.]+@[\w-]+\./)
   assert.ok(buildStreets(places).length > 50)
-  assert.equal(new Set(places.map((p) => p.brand)).size, 4)
+  assert.equal(new Set(places.map((p) => p.brand)).size, 5)
 })
 test('the watch data build keeps a valid feature exactly as before', () => {
   const fixes = { partial: {}, exclude: [], set: [] }

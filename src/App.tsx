@@ -53,7 +53,7 @@ const fromAddress = () => new URLSearchParams(location.hash.slice(1))
 export function App() {
   const [current, setCurrent] = useState<Dataset | null>(null)
   const [failure, setFailure] = useState('')
-  useEffect(() => { load('watches.geojson').then((places) => setCurrent({ name: 'Four watch brands', places })).catch((error: Error) => setFailure(error.message)) }, [])
+  useEffect(() => { load('watches.geojson').then((places) => setCurrent({ name: 'Five watch brands', places })).catch((error: Error) => setFailure(error.message)) }, [])
   if (!current) return <main className="blank"><p>{failure ? `${failure} Reload the page to try again.` : 'Loading the atlas'}</p></main>
   return <Workspace current={current} />
 }

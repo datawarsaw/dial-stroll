@@ -142,7 +142,7 @@ export function ThreeMaps() {
             <li><strong>One colour for data, one for the question.</strong> Blue is every shop. Red is the one brand you ask about. More brands would not need more colours, because a brand is known by its place on the ring.</li>
             <li><strong>Nothing by colour alone.</strong> Every ring carries a number, every disc two letters.</li>
             <li><strong>The world first, the streets on demand.</strong> The globe is drawn from small files. Street tiles are loaded only when you come close, and the map still works if they do not arrive.</li>
-            <li><strong>The limits are written next to the picture.</strong> Four brands are not the whole market, so an empty quarter says that a brand is not in this data, and no more than that.</li>
+            <li><strong>The limits are written next to the picture.</strong> Five brands are not the whole market, so an empty quarter says that a brand is not in this data, and no more than that.</li>
           </ul>
           <h2>A picture suggests. Then test it.</h2>
           <p>On all three maps the same brands seem to stand side by side. That can be a pattern, or just what crowded streets do. The next chapter shuffles the names on the doors to find out.</p>

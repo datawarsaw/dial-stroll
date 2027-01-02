@@ -23,7 +23,7 @@ npm ci
 npm run dev
 ```
 
-Open the address it prints. It opens with real shops of four brands from an open list, [described here](docs/data.md).
+Open the address it prints. It opens with real shops of five brands from an open list, [described here](docs/data.md).
 
 ## What it does
 

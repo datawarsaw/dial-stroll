@@ -54,7 +54,9 @@
     {"id": "omegawatches:101403", "values": {"addr:country": "SX"}, "reason": "The Netherlands Antilles no longer exist"},
     {"id": "omegawatches:O1727518", "values": {"addr:country": "CW"}, "reason": "The Netherlands Antilles no longer exist"},
     {"id": "omegawatches:5556", "values": {"addr:city": "Sharjah"}, "reason": "The point and Sahara Mall are in Sharjah, the city field says Dubai"},
-    {"id": "breitling:IL233413", "values": {"addr:city": "Haifa"}, "reason": "The point is on Tel Aviv Street in Haifa, the city field says Tel Aviv"}
+    {"id": "breitling:IL233413", "values": {"addr:city": "Haifa"}, "reason": "The point is on Tel Aviv Street in Haifa, the city field says Tel Aviv"},
+    {"id": "grand_seiko:92895d7c839c4cac989f0e2087ec04a4", "values": {"addr:city": "Chiba"}, "reason": "The city field adds the Japanese word for city"},
+    {"id": "grand_seiko:985a47516ffa44459a27463a989e3f8e", "values": {"addr:city": "Utsunomiya"}, "reason": "The city field adds the Japanese word for city"}
   ],
   "streets": [
     {"id": "breitling:CN102898", "label": "Xi'an SKP"},
@@ -91,6 +93,12 @@
     {"id": "cartier:2040023990", "label": "Chatswood Chase"},
     {"id": "breitling:SG102915", "label": "The Shoppes at Marina Bay Sands"},
     {"id": "cartier:9288506", "label": "ION Orchard"},
-    {"id": "breitling:US222273", "label": "Union Square"}
+    {"id": "breitling:US222273", "label": "Union Square"},
+    {"id": "grand_seiko:216ed14576e44616b6d7cbb8240787b0", "label": "Shinsaibashi"},
+    {"id": "grand_seiko:40f7161e6bb3426d9d9a765e549ddd9e", "label": "Lenox Square"},
+    {"id": "grand_seiko:12f313b261fb42b7a897f04a700d84ee", "label": "Nihonbashi Mitsukoshi"},
+    {"id": "grand_seiko:75c7ffe4088e4f519de630a256e9c535", "label": "Ratchaprasong"},
+    {"id": "grand_seiko:61f5c422c82b402f819c4adcc5bc1dd2", "label": "Isetan Shinjuku"},
+    {"id": "grand_seiko:cd05050fed614ef3b5e0a007f2ae139a", "label": "JR Nagoya Takashimaya"}
   ]
 }

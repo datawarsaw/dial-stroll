@@ -9,7 +9,7 @@ export function AboutDialog({ onClose }: { onClose: () => void }) {
         <header><h1 id="about-title">About Dial Stroll</h1><button className="close" aria-label="Close" onClick={() => dialog.current?.close()}>×</button></header>
         <p>An atlas of the streets where luxury watches are sold, and a study of how to show such places on a map. It runs entirely in your browser.</p>
         <h2>Where the shops come from</h2>
-        <p>The shops were collected by <a href="https://www.alltheplaces.xyz/" target="_blank" rel="noreferrer noopener">All the Places</a> on 19 December 2026 and released under CC0. Shops named as “reported” come from Overture Maps, and nobody has checked them. Not affiliated with any of the brands.</p>
+        <p>The shops were collected by <a href="https://www.alltheplaces.xyz/" target="_blank" rel="noreferrer noopener">All the Places</a> on 26 December 2026 and released under CC0. Shops named as “reported” come from Overture Maps, and nobody has checked them. Not affiliated with any of the brands.</p>
         <h2>Where the map comes from</h2>
         <p>The world is Natural Earth. When you zoom in, your browser loads streets and buildings from OpenFreeMap, made from OpenStreetMap data.</p>
         <footer>

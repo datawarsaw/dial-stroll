@@ -1,6 +1,6 @@
 # Release inventory
 
-What this package contains, where it comes from and why it may be passed on. Checked on 29 December 2026. This is a technical inventory, not legal advice.
+What this package contains, where it comes from and why it may be passed on. Checked on 2 January 2027. This is a technical inventory, not legal advice.
 
 | Item | Source | Basis | Decision |
 | --- | --- | --- | --- |
@@ -8,7 +8,7 @@ What this package contains, where it comes from and why it may be passed on. Che
 | `reported.geojson` | Overture Maps Places, release of 16 December 2026, filtered by `scripts/build-reported.ts` | CDLA-Permissive-2.0. The licence text ships beside it | Include, without contact details, never counted, marked as not checked |
 | `earlier.geojson` | All the Places, run of 3 January 2026, the two brands listed then, built by `scripts/build-watch-data.ts` | CC0 | Include, without contact details, read only by the view Changes |
 | `houses.geojson` | All the Places, run of 12 December 2026, processed by the same script | As for `watches.geojson` | Include, without contact details, never counted |
-| `watches.geojson` | All the Places, run of 19 December 2026, processed by `scripts/build-watch-data.ts` | CC0 waiver stated on alltheplaces.xyz. The project gathers facts from brand websites, whose own terms were not reviewed | Include, without contact details. See [data.md](data.md) |
+| `watches.geojson` | All the Places, run of 26 December 2026, processed by `scripts/build-watch-data.ts` | CC0 waiver stated on alltheplaces.xyz. The project gathers facts from brand websites, whose own terms were not reviewed | Include, without contact details. See [data.md](data.md) |
 | `land.geojson`, `borders.geojson` | Natural Earth 1:50m, through the npm package `world-atlas` 2.0.2 | Public domain data, ISC package | Include. Credit is shown on the map |
 | `share-atlas.jpg`, `share-study.jpg` | Pictures of this application, taken from its own pages without street tiles | Owner's own work with the data listed here | Include |
 | Archivo typeface | npm package `@fontsource-variable/archivo` | SIL Open Font License 1.1 | Include, with its licence text |

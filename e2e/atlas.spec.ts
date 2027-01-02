@@ -125,7 +125,7 @@ test('a cluster opens step by step down to one place', async ({ page }) => {
 
 test('white space: ranking, its test, then a site', async ({ page }) => {
   await page.getByRole('button', { name: 'White space' }).click()
-  await expect(page.getByTestId('ranking-test')).toContainText('the order cannot tell them apart')
+  await expect(page.getByTestId('ranking-test')).toContainText('Take one of the')
   await page.getByRole('button', { name: 'Cities', exact: true }).click()
   await expect(page.getByTestId('ranking-test')).toContainText('A coin toss')
   const before = await page.getByTestId('gaps').innerText()
@@ -300,8 +300,8 @@ test('an open street names reported shops as not checked and does not count them
   const line = page.locator('main p').filter({ hasText: 'Reported here, not checked' })
   await expect(line).toBeVisible()
   expect(await line.getByRole('button').count()).toBeGreaterThan(3)
-  await expect(page.locator('main')).toContainText('All 4 brands in this data are here.')
-  await expect(page.locator('.stops > li')).toHaveCount(8)
+  await expect(page.locator('main')).toContainText('All 5 brands in this data are here.')
+  await expect(page.locator('.stops > li')).toHaveCount(13)
   await line.getByRole('button').first().click()
   await expect(page.getByTestId('sheet')).toContainText('Nobody has checked it')
 })
@@ -318,11 +318,11 @@ test('overlap says whether the pair stands side by side more than chance', async
 
 test('case study: the stricter rule leaves fewer findings, and the keyboard can pick a pair', async ({ page }) => {
   await page.goto('/next-door.html')
-  await expect(page.getByTestId('test-free').locator('.pairs li')).toHaveCount(6, { timeout: 30_000 })
+  await expect(page.getByTestId('test-free').locator('.pairs li')).toHaveCount(10, { timeout: 30_000 })
   const findings = (id: string) => page.getByTestId(id).locator('.pairs .more, .pairs .less').filter({ hasText: 'often' }).count()
   const naive = await findings('test-free')
   await page.getByLabel('The same, but brands avoid themselves').check()
-  await expect(page.getByTestId('test-apart').locator('.pairs li')).toHaveCount(6, { timeout: 30_000 })
+  await expect(page.getByTestId('test-apart').locator('.pairs li')).toHaveCount(10, { timeout: 30_000 })
   expect(await findings('test-apart')).toBeLessThan(naive)
   const third = page.getByTestId('test-apart').locator('.pairs li').nth(2).getByRole('button')
   await third.press('Enter')
@@ -331,7 +331,7 @@ test('case study: the stricter rule leaves fewer findings, and the keyboard can 
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
 })
 
-test('changes covers two of the four brands, and says so', async ({ page }) => {
+test('changes covers two of the five brands, and says so', async ({ page }) => {
   await page.getByRole('button', { name: 'Changes' }).click()
   await expect(page.getByTestId('changes')).toHaveText(/^[1-9]\d* added, [1-9]\d* removed, [1-9]\d* moved$/)
   await expect(page.locator('main')).toContainText('The other brands have no earlier list yet.')
@@ -351,10 +351,10 @@ test('three ways to see the shops, and the address remembers which', async ({ pa
   await expect.poll(() => drawn('columns')).toBeGreaterThan(1)
   await page.getByRole('button', { name: /^Unrolled/ }).click()
   const strips = page.getByTestId('unrolled').locator('ol > li')
-  await expect(strips).toHaveCount(85)
+  await expect(strips).toHaveCount(92)
   await expect(strips.first()).toContainText('Ginza')
   await page.reload()
-  await expect(strips).toHaveCount(85)
+  await expect(strips).toHaveCount(92)
   await strips.first().getByRole('button').press('Enter')
   await expect(page.getByTestId('unrolled')).toHaveCount(0)
   await expect(page.locator('main')).toContainText('Suggested order')

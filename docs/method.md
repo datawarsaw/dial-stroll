@@ -6,7 +6,7 @@ A place without a city gets the town that follows the postcode in its address, w
 
 **Street.** Places no more than 150 m from the next one form a chain. A chain with at least three brands is a street. A mall or two joined streets can therefore count as one. City-level points are left out, because they have no real position. The name is the most common street in the addresses, unless the file gives one in `streetName`. Streets are built from all places in the file, so a filter never changes them. The app opens on streets when there are at least 10, and on cities otherwise.
 
-In the 1,220 shops shipped here this finds 85 streets, half of them no longer than 126 m. The limit matters: 120 m gives 73 streets, 200 m gives 108 and 250 m gives 110. We chose 150 m as a short walk from door to door, so read the number of streets as an answer to that choice.
+In the 1,255 shops shipped here this finds 92 streets, half of them no longer than 132 m. The limit matters: 120 m gives 80 streets, 200 m gives 111 and 250 m gives 115. We chose 150 m as a short walk from door to door, so read the number of streets as an answer to that choice.
 
 **The walk** starts from the nearest-neighbour order and is improved by reversing sections (2-opt). Its length is in straight lines, so it is a suggested order of stops and not a route. Some legs may need a detour or may not be walkable. It knows nothing about rivers, crossings, floors or opening hours.
 
@@ -22,7 +22,7 @@ A pair is called different only when it passes at 5% after Holm's correction for
 
 A street gap is marked when the file puts your brand somewhere in that city without an exact position. It may well be on that street.
 
-**The test beside it** takes every pair of a city with your brand and a city without it, both with at least one competitor. The figure is the share of pairs in which the city with your brand has more competing brands, with ties counted as half (AUC). 50% is a coin toss. It needs 8 cities on each side. Your own brand is never part of the count. When every pair ties, the app says that the order means nothing. This always happens for streets with only four brands in the data. For streets, only those with three *other* brands take part, because a street that exists thanks to your brand would skew the figure.
+**The test beside it** takes every pair of a city with your brand and a city without it, both with at least one competitor. The figure is the share of pairs in which the city with your brand has more competing brands, with ties counted as half (AUC). 50% is a coin toss. It needs 8 cities on each side. Your own brand is never part of the count. When every pair ties, the app says that the order means nothing. This always happens for streets when the data has only four brands. For streets, only those with three *other* brands take part, because a street that exists thanks to your brand would skew the figure.
 
 What it does not show: presence follows city size, wealth and tourism. A high figure means the brand goes where similar brands go. It does not mean a new store there would do well. Cities with no store of any brand are not in the data at all.
 
@@ -34,7 +34,7 @@ The first version weighted each brand by how often it appears beside yours. The 
 | --- | --- | --- |
 | Grocery chains, 9 brands, 3,079 cities in Poland | 0.781 | 0.799 |
 
-The gain fell below the threshold, so the score was dropped. The figures are out of sample, with both cities of a pair hidden while weights were learned. The data is from All the Places, run 2026-12-12. Four watch brands are too few to repeat the test here.
+The gain fell below the threshold, so the score was dropped. The figures are out of sample, with both cities of a pair hidden while weights were learned. The data is from All the Places, run 2026-12-12. Five watch brands are too few to repeat the test here.
 
 **New site** uses great-circle distance on a sphere of 6,371.0088 km. City-level points are counted apart. Likeness to a current city is the Jaccard index of the two sets of competing brands.
 
